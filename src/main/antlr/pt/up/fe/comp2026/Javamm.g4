@@ -11,6 +11,8 @@ RETURN : 'return' ;
 PACKAGE: 'package';
 IMPORT: 'import';
 PUBLIC: 'public';
+VOID: 'void';
+EXTENDS: 'extends';
 
 INTEGER : '0' | [1-9][0-9]* ;
 ID : [a-zA-Z]+ ;
@@ -21,11 +23,11 @@ SINGLE_COMMENT: '//' ~[\r\n]*-> skip;
 BLOCK_COMMENT : '/*' .*? '*/' -> skip;
 
 program
-    : importDecl? packageDecl classNode=classDecl EOF
+    : packageDecl importDecl? classNode=classDecl EOF
     ;
 
 importDecl:
-    IMPORT ID ';'
+    IMPORT importPath += ID ('.' importPath +=ID)* ';'
 ;
 
 //package is mandatory
@@ -34,9 +36,10 @@ packageDecl
     ;
 
 classDecl
-    : CLASS name=ID
+    : CLASS name=ID (EXTENDS ID)?
         '{'
-        methodDecl
+            varDecl*
+            methodDecl*
         '}'
     ;
 
@@ -48,13 +51,19 @@ param
     : typeNode = type name=ID
 ;
 
+returnType
+    : VOID
+    | type
+    ;
+
 type
-    : name = INT;
+    : name = INT
+;
 
 methodDecl locals[boolean isStatic=false]
-    : visibility=PUBLIC (STATIC {$isStatic=true;})?
-        returnType = type name=ID
-        '(' params = param  ')'
+    : visibility=PUBLIC? (STATIC {$isStatic=true;})?
+        returnType name=ID
+        '(' (param (',' param)*)? ')'
         '{' varDecl* stmt* '}'
     ;
 
