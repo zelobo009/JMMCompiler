@@ -4,16 +4,20 @@ grammar Javamm;
     package pt.up.fe.comp2026;
 }
 
+VOID: 'void';
 CLASS : 'class' ;
 INT : 'int' ;
+BOOL: 'boolean';
 STATIC : 'static' ;
 RETURN : 'return' ;
 PACKAGE: 'package';
 IMPORT: 'import';
 PUBLIC: 'public';
+EXTENDS: 'extends';
 
-INTEGER : '0' | [1-9][0-9]* ;
-ID : [a-zA-Z]+ ;
+BOOLEAN : ('true'|'false') ;
+INTEGER : '0' | '-'?[1-9][0-9]* ;
+ID : [a-zA-Z_$]+[a-zA-Z0-9_$]* ;
 
 WS : [ \t\n\r\f]+ -> skip ;
 
@@ -21,11 +25,11 @@ SINGLE_COMMENT: '//' ~[\r\n]*-> skip;
 BLOCK_COMMENT : '/*' .*? '*/' -> skip;
 
 program
-    : importDecl? packageDecl classNode=classDecl EOF
+    : packageDecl importDecl* classNode=classDecl EOF
     ;
 
 importDecl:
-    IMPORT ID ';'
+    IMPORT importPath += ID ('.' importPath +=ID)* ';'
 ;
 
 //package is mandatory
@@ -34,9 +38,10 @@ packageDecl
     ;
 
 classDecl
-    : CLASS name=ID
+    : CLASS name=ID (EXTENDS ID)?
         '{'
-        methodDecl
+            varDecl*
+            methodDecl*
         '}'
     ;
 
@@ -48,27 +53,52 @@ param
     : typeNode = type name=ID
 ;
 
+
 type
-    : name = INT;
+    : name = INT('[' ']')?
+    | name = BOOL('[' ']')?
+    | name = VOID
+    | name = ID('[' ']')?
+;
 
 methodDecl locals[boolean isStatic=false]
-    : visibility=PUBLIC (STATIC {$isStatic=true;})?
-        returnType = type name=ID
-        '(' params = param  ')'
+    : visibility=PUBLIC? (STATIC {$isStatic=true;})?
+        type name=ID
+        '(' (param (',' param)*)? ')'
         '{' varDecl* stmt* '}'
     ;
 
 stmt
-    : var = ID '=' expr ';' #AssignStmt //
-    | RETURN expr ';' #ReturnStmt
+    : '{'(stmt)* '}' #WrapStmt //
+    | 'if' '(' condition = expr ')' stmt 'else' stmt #IfStmt //
+    | 'while' '(' condition = expr ')' stmt #WhileStmt
+    | expr ';' #ExpressionStmt //
+    | var = ID '=' expr ';' #AssignStmt //
+    | arr = ID '[' expr ']' '=' expr ';' #ArrayAssignStmt
+    | RETURN expr? ';' #ReturnStmt //
     ;
 
 expr
     : expr op= '*' expr #BinaryExpr //
+    | expr op= '/' expr #BinaryExpr //
     | expr op= '+' expr #BinaryExpr //
+    | expr op= '-' expr #BinaryExpr //
+    | expr op= '<' expr #BinaryExpr //
+    | expr op= '>' expr #BinaryExpr //
+    | expr op= '&&' expr #BinaryExpr //
+    | expr op= '||' expr #BinaryExpr //
+    | expr '[' expr ']' #ArrayExpr //
+    | expr '.length' #LengthExpr //
+    | expr '.' ID #FieldAccExpr //
+    | expr '.' ID '(' (expr (',' expr)*)? ')' #MethodExpr //
+    | 'new' typeNode = type '[' expr ']' #NewArrayExpr //
+    | 'new' object = ID '(' ')' #NewObjectExpr //
+    | '!' expr #NegationExpr
+    | '(' expr ')' #WrapExpr
     | value=INTEGER #IntegerLiteral //
+    | value=BOOLEAN #BooleanLiteral
+    | 'this' #ThisExpr //Might become a literal at the top, not sure
     | name=ID #VarRefExpr //
     ;
-
 
 
