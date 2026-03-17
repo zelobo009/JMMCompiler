@@ -4,10 +4,10 @@ grammar Javamm;
     package pt.up.fe.comp2026;
 }
 
+VOID: 'void';
 CLASS : 'class' ;
 INT : 'int' ;
 BOOL: 'boolean';
-VOID: 'void';
 STATIC : 'static' ;
 RETURN : 'return' ;
 PACKAGE: 'package';
@@ -25,7 +25,7 @@ SINGLE_COMMENT: '//' ~[\r\n]*-> skip;
 BLOCK_COMMENT : '/*' .*? '*/' -> skip;
 
 program
-    : packageDecl importDecl? classNode=classDecl EOF
+    : packageDecl importDecl* classNode=classDecl EOF
     ;
 
 importDecl:
@@ -55,10 +55,10 @@ param
 
 
 type
-    : name = INT('[]')?
-    | name = BOOL('[]')?
+    : name = INT('[' ']')?
+    | name = BOOL('[' ']')?
     | name = VOID
-    | name = ID('[]')?
+    | name = ID('[' ']')?
 ;
 
 methodDecl locals[boolean isStatic=false]
@@ -75,7 +75,7 @@ stmt
     | expr ';' #ExpressionStmt //
     | var = ID '=' expr ';' #AssignStmt //
     | arr = ID '[' expr ']' '=' expr ';' #ArrayAssignStmt
-    | RETURN expr ';' #ReturnStmt //
+    | RETURN expr? ';' #ReturnStmt //
     ;
 
 expr
@@ -89,15 +89,16 @@ expr
     | expr op= '||' expr #BinaryExpr //
     | expr '[' expr ']' #ArrayExpr //
     | expr '.length' #LengthExpr //
+    | expr '.' ID #FieldAccExpr //
     | expr '.' ID '(' (expr (',' expr)*)? ')' #MethodExpr //
     | 'new' typeNode = type '[' expr ']' #NewArrayExpr //
-    | 'new' object = ID '()' #NewObjectExpr //
+    | 'new' object = ID '(' ')' #NewObjectExpr //
     | '!' expr #NegationExpr
     | '(' expr ')' #WrapExpr
     | value=INTEGER #IntegerLiteral //
     | value=BOOLEAN #BooleanLiteral
-    | name=ID #VarRefExpr //
     | 'this' #ThisExpr //Might become a literal at the top, not sure
+    | name=ID #VarRefExpr //
     ;
 
 
