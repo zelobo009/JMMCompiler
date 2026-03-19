@@ -36,6 +36,39 @@ public class TypeUtils {
         return new TypeUtils(table);
     }
 
+    public static JmmPrimitiveType fromString(String type) {
+        switch (type) {
+            case "int" -> {
+                return JmmPrimitiveType.INT;
+            }
+            case "void" -> {
+                return JmmPrimitiveType.VOID;
+            }
+            case "bool" -> {
+                return JmmPrimitiveType.BOOLEAN;
+            }
+            case "float" -> {
+                return JmmPrimitiveType.FLOAT;
+            }
+            case "double" -> {
+                return JmmPrimitiveType.DOUBLE;
+            }
+            case "byte" -> {
+                return JmmPrimitiveType.BYTE;
+            }
+            case "short" -> {
+                return JmmPrimitiveType.SHORT;
+            }
+            case "char" -> {
+                return JmmPrimitiveType.CHAR;
+            }
+            case "long" -> {
+                return JmmPrimitiveType.LONG;
+            }
+        }
+        return JmmPrimitiveType.VOID;
+    }
+
     public static JmmPrimitiveType intType() {
         return JmmPrimitiveType.INT;
     }
