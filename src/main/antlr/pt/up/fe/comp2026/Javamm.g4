@@ -57,10 +57,10 @@ param
 
 
 type
-    : name = INT('[' ']')?
-    | name = BOOL('[' ']')?
+    : name = INT (isArray='[' ']')?
+    | name = BOOL (isArray='[' ']')?
     | name = VOID
-    | name = ID('[' ']')?
+    | name = ID (isArray='[' ']')?
 ;
 
 visibility

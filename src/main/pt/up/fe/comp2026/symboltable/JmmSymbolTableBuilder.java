@@ -29,6 +29,7 @@ public class JmmSymbolTableBuilder {
     private final List<Report> reports;
     private final List<String> imports;
     private final Map<String, String> declaredClasses;
+    private String packagePath;
 
     /**
      * Only build() can create new instances, this ensures that each instance is used only once,
@@ -39,6 +40,7 @@ public class JmmSymbolTableBuilder {
         reports = new ArrayList<>();
         imports = new ArrayList<>();
         declaredClasses = new HashMap<>();
+        packagePath = "";
         this.importer = Importer.fromThisClassPath();
     }
 
@@ -61,6 +63,7 @@ public class JmmSymbolTableBuilder {
         var packageDecl = root.getChildren(PACKAGE_DECL).getFirst();
         var packagePathList = packageDecl.getObjectAsList("path", String.class);
         var packagePath = String.join(".", packagePathList);
+        this.packagePath = packagePath;
 
         var classDecl = root.getObject("classNode", JmmNode.class);
         SpecsCheck.checkArgument(CLASS_DECL.check(classDecl), () -> "Expected a class declaration: " + classDecl);
@@ -77,9 +80,19 @@ public class JmmSymbolTableBuilder {
 
         var methods = buildMethods(classDecl);
 
-        var symbolTable = new JmmSymbolTable(imports, fullyQualifiedName, null, Collections.emptyList(), methods, importer);
+        var fields = buildFields(classDecl);
+
+        var symbolTable = new JmmSymbolTable(imports, fullyQualifiedName, null, fields, methods, importer);
 
         return new SymbolTableBuilderResult(symbolTable, reports);
+    }
+
+    private List<Symbol> buildFields(JmmNode classDecl) {
+        System.out.println(classDecl.getChildren());
+
+        return classDecl.getChildren(VAR_DECL).stream()
+                .map(varDecl -> new Symbol(TypeUtils.fromString(varDecl.getChildren().getFirst().get(JmmAttributes.TYPE.NAME), packagePath, varDecl.getChildren(TYPE).toString().contains("isArray")), varDecl.get(JmmAttributes.VAR_DECL.NAME)))
+                .toList();
     }
 
     private List<MethodSymbol> buildMethods(JmmNode classDecl) {
@@ -93,14 +106,34 @@ public class JmmSymbolTableBuilder {
     private MethodSymbol buildMethod(JmmNode method) {
         var methodName = method.get("name");
 
-        System.out.println("[TODO] JmmSymbolTableBuilder.buildMethod(): Assuming return type of method is always int, and always has a single int parameter, needs to be expanded");
-        var returnType = TypeUtils.fromString(method.get("returntype"));
+        var type = method.getChildren(TYPE).getFirst().get("name");
+        var isArray = method.getChildren(TYPE).toString().contains("isArray");
+        //System.out.println("[TODO] JmmSymbolTableBuilder.buildMethod(): Assuming return type of method is always int, and always has a single int parameter, needs to be expanded");
+        var returnType = TypeUtils.fromString(type, packagePath, isArray);
 
-        var params = method.getChildren(PARAM).stream().map(param -> new Symbol(TypeUtils.fromString(param.get(JmmAttributes.PARAM.TYPE_NODE)), param.get(JmmAttributes.PARAM.NAME))).toList();
+        List<Symbol> parameters = List.of();
 
-        System.out.println("[TODO] JmmSymbolTableBuilder.buildMethod(): Assuming all VarDecls are ints, needs to be expanded");
+        //System.out.println(method.getChildren());
+
+        if (!method.getChildren(PARAM).isEmpty()) {
+            parameters = method.getChildren(PARAM).stream().map(param -> new Symbol(TypeUtils.fromString(param.getChildren().getFirst().get(JmmAttributes.TYPE.NAME), packagePath, param.getChildren(TYPE).toString().contains("isArray")), param.get(JmmAttributes.PARAM.NAME))).toList();
+            Set<String> seen = new HashSet<>();
+            boolean hasErrors = false;
+            for (int i = 0; i < parameters.size(); i++) {
+                String paramName = parameters.get(i).name();
+                if (!seen.add(paramName)) {
+                    reports.add(newError(method.getChildren(PARAM).get(i), "'" + paramName + "' is already defined as a parameter in this method"));
+                    hasErrors = true;
+                }
+            }
+
+        }
+
+        var params = parameters;
+        //System.out.println("[TODO] JmmSymbolTableBuilder.buildMethod(): Assuming all VarDecls are ints, needs to be expanded");
+        //System.out.println(method.getChildren());
         var locals = method.getChildren(VAR_DECL).stream()
-                .map(varDecl -> new Symbol(TypeUtils.fromString(varDecl.get(JmmAttributes.VAR_DECL.TYPE_NODE)), varDecl.get(JmmAttributes.VAR_DECL.NAME)))
+                .map(varDecl -> new Symbol(TypeUtils.fromString(varDecl.getChildren().getFirst().get(JmmAttributes.TYPE.NAME), packagePath, varDecl.getChildren(TYPE).toString().contains("isArray")), varDecl.get(JmmAttributes.VAR_DECL.NAME)))
                 .toList();
 
         var visibility = Visibility.PACKAGE_PROTECTED;

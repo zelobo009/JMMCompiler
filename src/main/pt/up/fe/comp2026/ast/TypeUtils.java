@@ -36,37 +36,70 @@ public class TypeUtils {
         return new TypeUtils(table);
     }
 
-    public static JmmPrimitiveType fromString(String type) {
+    public static JmmType fromString(String type, String packagePath, boolean isArray) {
+        if (isArray)
+            type += "[]";
+
         switch (type) {
+            case "int[]" -> {
+                return JmmArrayType.of(JmmPrimitiveType.INT);
+            }
             case "int" -> {
                 return JmmPrimitiveType.INT;
             }
             case "void" -> {
                 return JmmPrimitiveType.VOID;
             }
-            case "bool" -> {
+            case "boolean[]" -> {
+                return JmmArrayType.of(JmmPrimitiveType.BOOLEAN);
+            }
+            case "boolean" -> {
                 return JmmPrimitiveType.BOOLEAN;
+            }
+            case "float[]" -> {
+                return JmmArrayType.of(JmmPrimitiveType.FLOAT);
             }
             case "float" -> {
                 return JmmPrimitiveType.FLOAT;
             }
+            case "double[]" -> {
+                return JmmArrayType.of(JmmPrimitiveType.DOUBLE);
+            }
             case "double" -> {
                 return JmmPrimitiveType.DOUBLE;
+            }
+            case "byte[]" -> {
+                return JmmArrayType.of(JmmPrimitiveType.BYTE);
             }
             case "byte" -> {
                 return JmmPrimitiveType.BYTE;
             }
+            case "short[]" -> {
+                return JmmArrayType.of(JmmPrimitiveType.SHORT);
+            }
             case "short" -> {
                 return JmmPrimitiveType.SHORT;
             }
+            case "char[]" -> {
+                return JmmArrayType.of(JmmPrimitiveType.CHAR);
+            }
             case "char" -> {
                 return JmmPrimitiveType.CHAR;
+            }
+            case "long[]" -> {
+                return JmmArrayType.of(JmmPrimitiveType.LONG);
             }
             case "long" -> {
                 return JmmPrimitiveType.LONG;
             }
         }
-        return JmmPrimitiveType.VOID;
+        var fullyQualifiedName = packagePath + "." + type;
+
+        if (type.contains("[]")) {
+            return JmmArrayType.of(JmmClassType.ofInstance(fullyQualifiedName, false));
+        }
+
+        return JmmClassType.ofInstance(fullyQualifiedName, false);
     }
 
     public static JmmPrimitiveType intType() {
