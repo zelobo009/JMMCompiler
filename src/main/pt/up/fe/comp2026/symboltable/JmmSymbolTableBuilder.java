@@ -112,29 +112,61 @@ public class JmmSymbolTableBuilder {
         var returnType = TypeUtils.fromString(type, packagePath, isArray);
 
         List<Symbol> parameters = List.of();
-
         //System.out.println(method.getChildren());
+        Set<String> localParams = new HashSet<>();
+        boolean varsHasErrors = false;
 
         if (!method.getChildren(PARAM).isEmpty()) {
             parameters = method.getChildren(PARAM).stream().map(param -> new Symbol(TypeUtils.fromString(param.getChildren().getFirst().get(JmmAttributes.TYPE.NAME), packagePath, param.getChildren(TYPE).toString().contains("isArray")), param.get(JmmAttributes.PARAM.NAME))).toList();
-            Set<String> seen = new HashSet<>();
-            boolean hasErrors = false;
             for (int i = 0; i < parameters.size(); i++) {
                 String paramName = parameters.get(i).name();
-                if (!seen.add(paramName)) {
+                if (!localParams.add(paramName)) {
                     reports.add(newError(method.getChildren(PARAM).get(i), "'" + paramName + "' is already defined as a parameter in this method"));
-                    hasErrors = true;
+                    varsHasErrors = true;
                 }
             }
-
         }
+
+        if (varsHasErrors)
+            parameters = List.of();
 
         var params = parameters;
         //System.out.println("[TODO] JmmSymbolTableBuilder.buildMethod(): Assuming all VarDecls are ints, needs to be expanded");
         //System.out.println(method.getChildren());
-        var locals = method.getChildren(VAR_DECL).stream()
-                .map(varDecl -> new Symbol(TypeUtils.fromString(varDecl.getChildren().getFirst().get(JmmAttributes.TYPE.NAME), packagePath, varDecl.getChildren(TYPE).toString().contains("isArray")), varDecl.get(JmmAttributes.VAR_DECL.NAME)))
-                .toList();
+
+        List<Symbol> localFields = List.of();
+        boolean localHasErrors = false;
+        Set<String> localVariables = new HashSet<>();
+
+        if(!method.getChildren(VAR_DECL).isEmpty()) {
+            localFields = method.getChildren(VAR_DECL).stream()
+                    .map(varDecl -> new Symbol(TypeUtils.fromString(varDecl.getChildren().getFirst().get(JmmAttributes.TYPE.NAME), packagePath, varDecl.getChildren(TYPE).toString().contains("isArray")), varDecl.get(JmmAttributes.VAR_DECL.NAME)))
+                    .toList();
+
+            for (int i = 0; i < localFields.size(); i++) {
+                String varName = localFields.get(i).name();
+                if (!localVariables.add(varName)) {
+                    reports.add(newError(method.getChildren(VAR_DECL).get(i), "'" + varName + "' is already defined as a variable in this method"));
+                    localHasErrors = true;
+                }
+            }
+        }
+
+        // Check for intersections between local variables and parameters
+        for (int i = 0; i < localFields.size(); i++) {
+            String varName = localFields.get(i).name();
+            if (localParams.contains(varName)) {
+                reports.add(newError(method.getChildren(VAR_DECL).get(i), "'" + varName + "' is already defined as a parameter in this method"));
+                localHasErrors = true;
+            }
+        }
+
+        if (localHasErrors)
+            localFields = List.of();
+
+        var locals = localFields;
+
+
 
         var visibility = Visibility.PACKAGE_PROTECTED;
         if (!method.getChildren(VISIBILITY).isEmpty())
