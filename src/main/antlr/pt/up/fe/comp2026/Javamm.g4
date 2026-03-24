@@ -40,7 +40,7 @@ packageDecl
     ;
 
 classDecl
-    : CLASS name=ID (EXTENDS ID)?
+    : CLASS name=ID (EXTENDS extending = ID)?
         '{'
             varDecl*
             methodDecl*

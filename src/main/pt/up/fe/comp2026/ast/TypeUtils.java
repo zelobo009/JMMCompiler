@@ -15,6 +15,7 @@ import pt.up.fe.specs.util.exceptions.NotImplementedException;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static pt.up.fe.comp2026.jmm.ast.JmmKind.*;
@@ -36,7 +37,7 @@ public class TypeUtils {
         return new TypeUtils(table);
     }
 
-    public static JmmType fromString(String type, String packagePath, boolean isArray) {
+    public static JmmType fromString(String type, boolean isArray, Map<String, String> declaredClasses, String packagePath) {
         if (isArray)
             type += "[]";
 
@@ -93,13 +94,25 @@ public class TypeUtils {
                 return JmmPrimitiveType.LONG;
             }
         }
-        var fullyQualifiedName = packagePath + "." + type;
 
-        if (type.contains("[]")) {
-            return JmmArrayType.of(JmmClassType.ofInstance(fullyQualifiedName, false));
+        var baseName = type.replace("[]", "");
+        var fullyQualifiedName = declaredClasses.getOrDefault(baseName, baseName);
+
+        int lastDot = fullyQualifiedName.lastIndexOf(".");
+        boolean isImported;
+
+        if (lastDot == -1) {
+            isImported = !packagePath.isEmpty();
+        } else {
+            String classPackage = fullyQualifiedName.substring(0, lastDot);
+            isImported = !packagePath.equals(classPackage);
         }
 
-        return JmmClassType.ofInstance(fullyQualifiedName, false);
+        if (type.contains("[]")) {
+            return JmmArrayType.of(JmmClassType.ofInstance(fullyQualifiedName, isImported));
+        }
+
+        return JmmClassType.ofInstance(fullyQualifiedName, isImported);
     }
 
     public static JmmPrimitiveType intType() {
