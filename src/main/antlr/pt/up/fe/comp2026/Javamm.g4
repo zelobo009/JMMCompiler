@@ -13,6 +13,8 @@ RETURN : 'return' ;
 PACKAGE: 'package';
 IMPORT: 'import';
 PUBLIC: 'public';
+PRIVATE: 'private';
+PROTECTED: 'protected';
 EXTENDS: 'extends';
 
 BOOLEAN : ('true'|'false') ;
@@ -38,7 +40,7 @@ packageDecl
     ;
 
 classDecl
-    : CLASS name=ID (EXTENDS ID)?
+    : CLASS name=ID (EXTENDS extending = ID)?
         '{'
             varDecl*
             methodDecl*
@@ -55,15 +57,21 @@ param
 
 
 type
-    : name = INT('[' ']')?
-    | name = BOOL('[' ']')?
+    : name = INT (isArray='[' ']')?
+    | name = BOOL (isArray='[' ']')?
     | name = VOID
-    | name = ID('[' ']')?
+    | name = ID (isArray='[' ']')?
+;
+
+visibility
+    : name = PUBLIC
+    | name = PRIVATE
+    | name = PROTECTED
 ;
 
 methodDecl locals[boolean isStatic=false]
-    : visibility=PUBLIC? (STATIC {$isStatic=true;})?
-        type name=ID
+    : visibility? (STATIC {$isStatic=true;})?
+        returntype= type name=ID
         '(' (param (',' param)*)? ')'
         '{' varDecl* stmt* '}'
     ;

@@ -15,6 +15,7 @@ import pt.up.fe.specs.util.exceptions.NotImplementedException;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static pt.up.fe.comp2026.jmm.ast.JmmKind.*;
@@ -34,6 +35,84 @@ public class TypeUtils {
 
     public static TypeUtils with(SymbolTable table) {
         return new TypeUtils(table);
+    }
+
+    public static JmmType fromString(String type, boolean isArray, Map<String, String> declaredClasses, String packagePath) {
+        if (isArray)
+            type += "[]";
+
+        switch (type) {
+            case "int[]" -> {
+                return JmmArrayType.of(JmmPrimitiveType.INT);
+            }
+            case "int" -> {
+                return JmmPrimitiveType.INT;
+            }
+            case "void" -> {
+                return JmmPrimitiveType.VOID;
+            }
+            case "boolean[]" -> {
+                return JmmArrayType.of(JmmPrimitiveType.BOOLEAN);
+            }
+            case "boolean" -> {
+                return JmmPrimitiveType.BOOLEAN;
+            }
+            case "float[]" -> {
+                return JmmArrayType.of(JmmPrimitiveType.FLOAT);
+            }
+            case "float" -> {
+                return JmmPrimitiveType.FLOAT;
+            }
+            case "double[]" -> {
+                return JmmArrayType.of(JmmPrimitiveType.DOUBLE);
+            }
+            case "double" -> {
+                return JmmPrimitiveType.DOUBLE;
+            }
+            case "byte[]" -> {
+                return JmmArrayType.of(JmmPrimitiveType.BYTE);
+            }
+            case "byte" -> {
+                return JmmPrimitiveType.BYTE;
+            }
+            case "short[]" -> {
+                return JmmArrayType.of(JmmPrimitiveType.SHORT);
+            }
+            case "short" -> {
+                return JmmPrimitiveType.SHORT;
+            }
+            case "char[]" -> {
+                return JmmArrayType.of(JmmPrimitiveType.CHAR);
+            }
+            case "char" -> {
+                return JmmPrimitiveType.CHAR;
+            }
+            case "long[]" -> {
+                return JmmArrayType.of(JmmPrimitiveType.LONG);
+            }
+            case "long" -> {
+                return JmmPrimitiveType.LONG;
+            }
+        }
+
+        var baseName = type.replace("[]", "");
+        var fullyQualifiedName = declaredClasses.getOrDefault(baseName, baseName);
+
+        int lastDot = fullyQualifiedName.lastIndexOf(".");
+        boolean isImported;
+
+        if (lastDot == -1) {
+            isImported = !packagePath.isEmpty();
+        } else {
+            String classPackage = fullyQualifiedName.substring(0, lastDot);
+            isImported = !packagePath.equals(classPackage);
+        }
+
+        if (type.contains("[]")) {
+            return JmmArrayType.of(JmmClassType.ofInstance(fullyQualifiedName, isImported));
+        }
+
+        return JmmClassType.ofInstance(fullyQualifiedName, isImported);
     }
 
     public static JmmPrimitiveType intType() {
