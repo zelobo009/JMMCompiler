@@ -88,7 +88,8 @@ public class JmmSymbolTableBuilder {
 
         if(classDecl.toString().contains("extending:")) {
             extendsName = classDecl.get(JmmAttributes.CLASS_DECL.EXTENDING);
-            if(!declaredClasses.containsKey(extendsName))
+            var tempType = TypeUtils.fromString(extendsName, false, declaredClasses, packagePath);
+            if(!isPossibleType(tempType))
                 reports.add(newError(root, "Class " + extendsName + "is not defined."));
             else
                 superQualifiedName = declaredClasses.get(extendsName);
@@ -173,6 +174,7 @@ public class JmmSymbolTableBuilder {
         var type = method.getChildren(TYPE).getFirst().get("name");
         var isArray = method.getChildren(TYPE).toString().contains("isArray");
         //System.out.println("[TODO] JmmSymbolTableBuilder.buildMethod(): Assuming return type of method is always int, and always has a single int parameter, needs to be expanded");
+        //[TODO] Add isPossibleType to returnType
         var returnType = TypeUtils.fromString(type, isArray, declaredClasses, packagePath);
 
         List<Symbol> parameters = List.of();
