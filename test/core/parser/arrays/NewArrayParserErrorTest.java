@@ -32,4 +32,27 @@ public class NewArrayParserErrorTest extends JmmTestEnv {
         parseSnippet("new int[5]", RulesNames.EXPRESSION);
     }
 
+    @Test
+    public void testNewBooleanArrayWithoutSize() {
+        setDescription("Test that creating a new boolean array without a size is not parsed");
+        parseSnippetWithErrors("new boolean[]", EXPRESSION);
+        parseSnippet("new boolean[2]", EXPRESSION);
+    }
+
+    @Test
+    public void testNewObjectArraySyntax() {
+        setDescription("Test parsing of object (identifier) arrays and nesting errors");
+        parseSnippet("new MyClass[5]", EXPRESSION);
+        parseSnippetWithErrors("new MyClass(5)", EXPRESSION);
+    }
+
+    @Test
+    public void testInvalidSizeExpressions() {
+        setDescription("Test invalid or incomplete expressions inside array index");
+        parseSnippetWithErrors("new int[10 + ]", EXPRESSION);
+        parseSnippetWithErrors("new int][10]", EXPRESSION);
+        parseSnippetWithErrors("new int[[10]]", EXPRESSION);
+    }
 }
+
+
