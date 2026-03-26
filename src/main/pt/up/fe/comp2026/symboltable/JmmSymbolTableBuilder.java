@@ -30,6 +30,7 @@ public class JmmSymbolTableBuilder {
     private final List<String> imports;
     private final Map<String, String> declaredClasses;
     private String packagePath;
+    private List<MethodSymbol> methodsS;
 
     /**
      * Only build() can create new instances, this ensures that each instance is used only once,
@@ -42,7 +43,7 @@ public class JmmSymbolTableBuilder {
         declaredClasses = new HashMap<>();
         packagePath = "";
         this.importer = Importer.fromThisClassPath();
-
+        methodsS = new ArrayList<>();
     }
 
     private static Report newError(JmmNode node, String message) {
@@ -252,7 +253,15 @@ public class JmmSymbolTableBuilder {
             visibility =  Visibility.fromString(method.getChildren(VISIBILITY).getFirst().get("name"));
 
         var isStatic = method.getBoolean(JmmAttributes.METHOD_DECL.IS_STATIC, false);
-        return new MethodSymbol(methodName, returnType, params, locals, isStatic, visibility);
+        var methodSymbol = new MethodSymbol(methodName, returnType, params, locals, isStatic, visibility);
+
+        if(methodsS.contains(methodSymbol)) {
+            reports.add(newError(method, "Repeated definition of method: " + methodName));
+        }
+
+        methodsS.add(methodSymbol);
+
+        return methodSymbol;
     }
 
     private boolean isPossibleType(JmmType type) {

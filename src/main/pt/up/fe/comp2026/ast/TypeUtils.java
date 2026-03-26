@@ -2,21 +2,20 @@ package pt.up.fe.comp2026.ast;
 
 import pt.up.fe.comp.jmm.analysis.table.MethodSymbol;
 import pt.up.fe.comp.jmm.analysis.table.Signature;
+import pt.up.fe.comp.jmm.analysis.table.Symbol;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmPrimitiveType;
 import pt.up.fe.comp.jmm.analysis.table.type.JmmType;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmArrayType;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmClassType;
 import pt.up.fe.comp.jmm.ast.JmmNode;
+import pt.up.fe.comp2026.jmm.ast.JmmAttributes;
 import pt.up.fe.comp2026.jmm.ast.JmmKind;
 import pt.up.fe.comp2026.symboltable.JmmSymbolTable;
 import pt.up.fe.specs.util.SpecsCheck;
 import pt.up.fe.specs.util.exceptions.NotImplementedException;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 import static pt.up.fe.comp2026.jmm.ast.JmmKind.*;
 
@@ -151,9 +150,25 @@ public class TypeUtils {
 
         // Get name of the method
         var methodName = methodDecl.get("name");
+        var declaredClasses = table.getDeclaredClasses();
+        var fqn = table.getFullyQualifiedName();
+        Map<String, String> mappedClasses = new HashMap<>();
 
-        System.out.println("[TODO] TypeUtils.getMethodDeclSignature(): Supporting only methods with a single parameter that is an int, needs to be expanded");
-        var params = List.of(intType());
+        for(String fullyQualifiedName : declaredClasses) {
+            mappedClasses.put(fullyQualifiedName.substring(fullyQualifiedName.lastIndexOf(".") + 1), fullyQualifiedName);
+        }
+
+        var packagePath = "";
+
+        int lastDot = fqn.lastIndexOf(".");
+
+        if (lastDot != -1)
+        {
+            packagePath = fqn.substring(0, lastDot);
+        }
+
+        //System.out.println("[TODO] TypeUtils.getMethodDeclSignature(): Supporting only methods with a single parameter that is an int, needs to be expanded");
+        var params = methodDecl.getChildren(PARAM).stream().map(param -> TypeUtils.fromString(param.getChildren().getFirst().get(JmmAttributes.TYPE.NAME), param.getChildren(TYPE).toString().contains("isArray"), mappedClasses, packagePath)).toList();
 
         // Create method signature with method name and types of parameters
         return new Signature(methodName, params);
