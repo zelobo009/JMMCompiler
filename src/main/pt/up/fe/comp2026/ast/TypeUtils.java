@@ -138,6 +138,7 @@ public class TypeUtils {
             case INTEGER_LITERAL -> intType();
             case BINARY_EXPR -> getBinExprType(expr);
             case VAR_REF_EXPR -> getVarExprType(expr);
+            case BOOLEAN_LITERAL -> JmmPrimitiveType.BOOLEAN;
             default ->
                     throw new UnsupportedOperationException("Can't compute type for expression kind '" + expr.getKind() + "'");
         };
@@ -158,13 +159,15 @@ public class TypeUtils {
             mappedClasses.put(fullyQualifiedName.substring(fullyQualifiedName.lastIndexOf(".") + 1), fullyQualifiedName);
         }
 
-        var packagePath = "";
+        String packagePath;
 
         int lastDot = fqn.lastIndexOf(".");
 
         if (lastDot != -1)
         {
             packagePath = fqn.substring(0, lastDot);
+        } else {
+            packagePath = "";
         }
 
         //System.out.println("[TODO] TypeUtils.getMethodDeclSignature(): Supporting only methods with a single parameter that is an int, needs to be expanded");
@@ -182,14 +185,16 @@ public class TypeUtils {
 
         return switch (operator) {
             case "+", "*" -> intType();
+            case ">","<", "||", "&&", "==" -> JmmPrimitiveType.BOOLEAN;
             default ->
                     throw new RuntimeException("Unknown operator '" + operator + "' of expression '" + binaryExpr + "'");
         };
     }
 
     private JmmType getVarExprType(JmmNode varRefExpr) {
-        System.out.println("[TODO] TypeUtils.getVarExprType(): Implement type inference for VarExpr. You will need to determine in which method the VarRef is and use the symbol table");
-        return intType();
+
+
+        return TypeUtils.fromString(varRefExpr.getChildren().getFirst().get(JmmAttributes.TYPE.NAME), )
     }
 
 }
