@@ -8,7 +8,10 @@ import pt.up.fe.comp.jmm.parser.JmmParserResult;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.comp.jmm.report.ReportType;
 import pt.up.fe.comp.jmm.report.Stage;
+import pt.up.fe.comp2026.analysis.passes.IfBooleanStmt;
+import pt.up.fe.comp2026.analysis.passes.OperationType;
 import pt.up.fe.comp2026.analysis.passes.UndeclaredVariable;
+import pt.up.fe.comp2026.analysis.passes.WhileBooleanStmt;
 import pt.up.fe.comp2026.symboltable.JmmSymbolTableBuilder;
 
 import java.util.ArrayList;
@@ -28,7 +31,10 @@ public class JmmAnalysisImpl implements JmmAnalysis {
      */
     private List<AnalysisPass> buildPasses(SymbolTable table) {
         return List.of(
-                new UndeclaredVariable()
+                new UndeclaredVariable(),
+                new OperationType(),
+                new IfBooleanStmt(),
+                new WhileBooleanStmt()
         );
     }
 

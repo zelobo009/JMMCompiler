@@ -78,7 +78,7 @@ methodDecl locals[boolean isStatic=false]
 
 stmt
     : '{'(stmt)* '}' #WrapStmt //
-    | 'if' '(' condition = expr ')' stmt 'else' stmt #IfStmt //
+    | 'if' '(' condition = expr ')' stmt ('else' stmt)? #IfStmt //
     | 'while' '(' condition = expr ')' stmt #WhileStmt
     | expr ';' #ExpressionStmt //
     | var = ID '=' expr ';' #AssignStmt //

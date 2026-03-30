@@ -41,7 +41,11 @@ public class UndeclaredVariable extends AnalysisVisitor {
         if(table.getField(varRefName).isPresent()){
             return null;
         }
-        //if(table.getImportedFullyQualifiedName()) IMPORTED VARS
+        if(table.getImports().stream().anyMatch(impr -> impr.endsWith("." + varRefName) || impr.equals(varRefName))) {
+            return null;
+        }
+
+        if(table.getClassName().equals(varRefName)) return null;
 
         var message = String.format("Variable '%s' is not declared.", varRefName);
 

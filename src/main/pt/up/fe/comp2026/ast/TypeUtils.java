@@ -36,6 +36,26 @@ public class TypeUtils {
         return new TypeUtils(table);
     }
 
+    public static final Set<JmmType> NUMERIC_TYPES = Set.of(
+            JmmPrimitiveType.INT,
+            JmmPrimitiveType.BYTE,
+            JmmPrimitiveType.SHORT,
+            JmmPrimitiveType.CHAR,
+            JmmPrimitiveType.LONG,
+            JmmPrimitiveType.FLOAT,
+            JmmPrimitiveType.DOUBLE
+    );
+
+    public static final Set<JmmType> COMPARABLE_TYPES = Set.of(
+            JmmPrimitiveType.INT,
+            JmmPrimitiveType.BYTE,
+            JmmPrimitiveType.SHORT,
+            JmmPrimitiveType.CHAR,
+            JmmPrimitiveType.LONG,
+            JmmPrimitiveType.FLOAT,
+            JmmPrimitiveType.DOUBLE
+    );
+
     public static JmmType fromString(String type, boolean isArray, Map<String, String> declaredClasses, String packagePath) {
         if (isArray)
             type += "[]";
@@ -134,14 +154,71 @@ public class TypeUtils {
      * @return
      */
     public JmmType getExprType(JmmNode expr) {
+
+
         return switch (expr.getKind()) {
             case INTEGER_LITERAL -> intType();
             case BINARY_EXPR -> getBinExprType(expr);
             case VAR_REF_EXPR -> getVarExprType(expr);
             case BOOLEAN_LITERAL -> JmmPrimitiveType.BOOLEAN;
-            default ->
-                    throw new UnsupportedOperationException("Can't compute type for expression kind '" + expr.getKind() + "'");
+            case LENGTH_EXPR -> JmmPrimitiveType.INT;
+            case THIS_EXPR -> JmmClassType.ofInstance(table.getFullyQualifiedName(), false);
+            case NEW_OBJECT_EXPR -> getNewObjectType(expr);
+            case NEW_ARRAY_EXPR -> getNewArrayType(expr);
+            default -> getExprType(expr.getChildren(EXPR).getFirst());
         };
+    }
+
+
+    public JmmType getNewArrayType(JmmNode expr){
+        var fqn = table.getFullyQualifiedName();
+        String packagePath;
+
+        int lastDot = fqn.lastIndexOf(".");
+
+        if (lastDot != -1)
+        {
+            packagePath = fqn.substring(0, lastDot);
+        } else {
+            packagePath = "";
+        }
+
+        Map<String, String> mappedClasses = new HashMap<>();
+
+        for(String fullyQualifiedName : table.getDeclaredClasses()) {
+            mappedClasses.put(fullyQualifiedName.substring(fullyQualifiedName.lastIndexOf(".") + 1), fullyQualifiedName);
+        }
+
+
+        return TypeUtils.fromString(expr.getChildren(TYPE).getFirst().get("name"), false, mappedClasses, packagePath);
+    }
+
+
+
+    public JmmType getNewObjectType(JmmNode expr){
+        var fqn = table.getFullyQualifiedName();
+        String packagePath;
+
+        int lastDot = fqn.lastIndexOf(".");
+
+        if (lastDot != -1)
+        {
+            packagePath = fqn.substring(0, lastDot);
+        } else {
+            packagePath = "";
+        }
+
+        Map<String, String> mappedClasses = new HashMap<>();
+
+        for(String fullyQualifiedName : table.getDeclaredClasses()) {
+            mappedClasses.put(fullyQualifiedName.substring(fullyQualifiedName.lastIndexOf(".") + 1), fullyQualifiedName);
+        }
+
+
+        return TypeUtils.fromString(expr.get("object"), false, mappedClasses, packagePath);
+
+
+
     }
 
 
@@ -178,23 +255,55 @@ public class TypeUtils {
     }
 
 
-    private JmmType getBinExprType(JmmNode binaryExpr) {
+    public JmmType getBinExprType(JmmNode binaryExpr) {
 
         // Get operator
         String operator = binaryExpr.get("op");
 
+        var firstType = getExprType(binaryExpr.getChildren(EXPR).getFirst());
+
         return switch (operator) {
-            case "+", "*" -> intType();
+            case "+", "*","-","/" -> firstType;
             case ">","<", "||", "&&", "==" -> JmmPrimitiveType.BOOLEAN;
             default ->
                     throw new RuntimeException("Unknown operator '" + operator + "' of expression '" + binaryExpr + "'");
         };
     }
 
-    private JmmType getVarExprType(JmmNode varRefExpr) {
+    public JmmType getVarExprType(JmmNode varRefExpr) {
+
+        var varRefName = varRefExpr.get("name");
+
+        var curNode = varRefExpr.getParent();
+
+        var inMethod = false;
 
 
-        return TypeUtils.fromString(varRefExpr.getChildren().getFirst().get(JmmAttributes.TYPE.NAME), )
+        while(curNode != null) {
+            if (METHOD_DECL.check(curNode)) {
+                inMethod = true;
+                break;
+            }
+            curNode = curNode.getParent();
+        }
+
+        if(inMethod && table.getMethod(getMethodDeclSignature(curNode)).isPresent()){
+            var method = table.getMethod(getMethodDeclSignature(curNode)).get();
+
+
+            if(method.getLocalVariable(varRefName).isPresent()){
+                return method.getLocalVariable(varRefName).get().type();
+            }
+            else if(method.getParameter(varRefName).isPresent()){
+                return method.getParameter(varRefName).get().type();
+            }
+        }
+
+        if(table.getField(varRefName).isPresent()){
+            return table.getField(varRefName).get().type();
+        }
+
+        return null;
     }
 
 }
