@@ -165,10 +165,84 @@ public class TypeUtils {
             case THIS_EXPR -> JmmClassType.ofInstance(table.getFullyQualifiedName(), false);
             case NEW_OBJECT_EXPR -> getNewObjectType(expr);
             case NEW_ARRAY_EXPR -> getNewArrayType(expr);
+            case FIELD_ACC_EXPR -> getFieldAccType(expr);
+            case METHOD_EXPR -> getMethodExprType(expr);
             default -> getExprType(expr.getChildren(EXPR).getFirst());
         };
     }
 
+    public JmmType getMethodExprType(JmmNode methodCall){
+        System.out.println("[DEBUG] METHOD_EXPR name=" + methodCall.get("name") + " children: ");
+        for (var child : methodCall.getChildren()) {
+            System.out.println("  - " + child.getKind());
+        }
+
+        var methodName = methodCall.get("name");
+
+        var argList = methodCall.getChildren(EXPR);
+
+        var params = argList.stream().skip(1).map(this::getExprType).toList();
+
+        var methodSig = new Signature(methodName, params);
+
+        var objectType = getExprType(methodCall.getChildren(EXPR).getFirst());
+
+        if(objectType.equals(JmmClassType.ofInstance(table.getFullyQualifiedName(),false))){
+            var method = table.getMethod(methodSig);
+            if(method.isPresent()){
+                return method.get().returnType();
+            }
+        }
+        else if(objectType.isClass()){
+            var fqn = objectType.asClass().fullyQualifiedName();
+
+            var importedTable = table.getImporter().getSymbolTableOf(fqn);
+
+            if(importedTable.isPresent()){
+                var method = importedTable.get().getMethod(methodSig);
+                if(method.isPresent()){
+                    return method.get().returnType();
+                }
+            }
+        }
+        return null;
+    }
+
+
+    public JmmType getFieldAccType(JmmNode field){
+
+        StringBuilder fullName = new StringBuilder(field.get("name"));
+
+        while(field.getParent().isInstance(FIELD_ACC_EXPR)){
+            fullName.insert(0, field.getParent().get("name") + ".");
+            field = field.getParent();
+        }
+        if(field.getParent().isInstance(THIS_EXPR)){
+            fullName.insert(0, table.getFullyQualifiedName() + ".");
+        }
+
+        var fqn = table.getFullyQualifiedName();
+        String packagePath;
+
+        int lastDot = fqn.lastIndexOf(".");
+
+        if (lastDot != -1)
+        {
+            packagePath = fqn.substring(0, lastDot);
+        } else {
+            packagePath = "";
+        }
+
+        Map<String, String> mappedClasses = new HashMap<>();
+
+        for(String fullyQualifiedName : table.getDeclaredClasses()) {
+            mappedClasses.put(fullyQualifiedName.substring(fullyQualifiedName.lastIndexOf(".") + 1), fullyQualifiedName);
+        }
+        var finalName = fullName.toString();
+
+
+        return TypeUtils.fromString(finalName, false,mappedClasses, packagePath);
+    }
 
     public JmmType getNewArrayType(JmmNode expr){
         var fqn = table.getFullyQualifiedName();
@@ -216,9 +290,26 @@ public class TypeUtils {
 
 
         return TypeUtils.fromString(expr.get("object"), false, mappedClasses, packagePath);
+    }
 
+    public boolean isAssignable(JmmType leftType, JmmType rightType) {
+        if (!leftType.isClass() || !rightType.isClass()) return false;
 
+        var leftName  = leftType.asClass().fullyQualifiedName();
+        var rightName = rightType.asClass().fullyQualifiedName();
 
+        var cls = table.getImporter().tryClassOf(rightName).or(() -> table.getImporter().loadImplicit(rightName)); // verifies if class is imported or implicit
+
+        if (cls.isEmpty()) return false;
+
+        Class<?> current = cls.get();
+        // checks the inheritance of the subclass (leftSide)
+        while (current != null) {
+            if (current.getSimpleName().equals(leftName)) return true; // checks name, importer loads implicit without full name
+            current = current.getSuperclass();
+        }
+
+        return false;
     }
 
 

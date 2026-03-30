@@ -81,13 +81,17 @@ stmt
     | 'if' '(' condition = expr ')' stmt ('else' stmt)? #IfStmt //
     | 'while' '(' condition = expr ')' stmt #WhileStmt
     | expr ';' #ExpressionStmt //
-    | var = ID '=' expr ';' #AssignStmt //
+    | name=ID '=' expr ';' #AssignStmt //
     | arr = ID '[' expr ']' '=' expr ';' #ArrayAssignStmt
     | RETURN expr? ';' #ReturnStmt //
     ;
 
 expr
-    : expr op= '*' expr #BinaryExpr //
+    : expr '.' name=ID #FieldAccExpr //
+    | expr '.' name=ID '(' (expr (',' expr)*)? ')' #MethodExpr //
+    | expr '[' expr ']' #ArrayExpr //
+    | expr '.length' #LengthExpr //
+    | expr op= '*' expr #BinaryExpr //
     | expr op= '/' expr #BinaryExpr //
     | expr op= '+' expr #BinaryExpr //
     | expr op= '-' expr #BinaryExpr //
@@ -96,10 +100,6 @@ expr
     | expr op= '==' expr #BinaryExpr //
     | expr op= '&&' expr #BinaryExpr //
     | expr op= '||' expr #BinaryExpr //
-    | expr '[' expr ']' #ArrayExpr //
-    | expr '.length' #LengthExpr //
-    | expr '.' ID #FieldAccExpr //
-    | expr '.' ID '(' (expr (',' expr)*)? ')' #MethodExpr //
     | 'new' typeNode = type '[' expr ']' #NewArrayExpr //
     | 'new' object = ID '(' ')' #NewObjectExpr //
     | '!' expr #NegationExpr

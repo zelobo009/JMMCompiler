@@ -87,7 +87,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         // code to compute self
         // statement has type of lhs
-        var varName = node.get(JmmAttributes.ASSIGN_STMT.VAR);
+        var varName = node.get(JmmAttributes.ASSIGN_STMT.NAME);
         JmmType thisType = TypeUtils.intType();
         String typeString = ollirTypes.toOllirType(thisType);
         var varCode = ollirTypes.sanitizeId(varName) + typeString;
