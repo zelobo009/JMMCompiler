@@ -20,6 +20,9 @@ public class MyClassDeclParserTest extends JmmTestEnv {
     }
 
     @Test
+    public  void testPrimitiveVoid() { parseSnippet( "void", TYPE); }
+
+    @Test
     public void testSinglePackage() {
         var res = parseSnippet("package bar;", PACKAGE);
     }
