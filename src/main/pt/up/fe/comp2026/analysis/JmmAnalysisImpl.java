@@ -32,7 +32,8 @@ public class JmmAnalysisImpl implements JmmAnalysis {
                 new AssignmentStmt(),
                 new OperationType(),
                 new IfBooleanStmt(),
-                new WhileBooleanStmt()
+                new WhileBooleanStmt(),
+                new ReturnStmt()
         );
     }
 
