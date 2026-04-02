@@ -33,7 +33,8 @@ public class JmmAnalysisImpl implements JmmAnalysis {
                 new OperationType(),
                 new IfBooleanStmt(),
                 new WhileBooleanStmt(),
-                new ReturnStmt()
+                new ReturnStmt(),
+                new MethodExpr(table)
         );
     }
 

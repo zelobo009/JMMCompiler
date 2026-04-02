@@ -131,6 +131,11 @@ public class JmmSymbolTableBuilder {
                 }
                 else
                 {
+                    if (!importer.inClassPath(importName)) {
+                        reports.add(newError(root, "Imported class '" + importName + "' does not exist."));
+                        continue;
+                    }
+
                     var classname = importName.substring(importName.lastIndexOf('.') + 1);
                     if (declaredClasses.containsKey(classname))
                     {

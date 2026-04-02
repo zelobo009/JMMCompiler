@@ -116,7 +116,6 @@ public class TypeUtils {
 
         var baseName = type.replace("[]", "");
         var fullyQualifiedName = declaredClasses.getOrDefault(baseName, baseName);
-
         int lastDot = fullyQualifiedName.lastIndexOf(".");
         boolean isImported;
 
@@ -284,7 +283,8 @@ public class TypeUtils {
 
         Map<String, String> mappedClasses = new HashMap<>();
 
-        for(String fullyQualifiedName : table.getDeclaredClasses()) {
+        for(String fullyQualifiedName : table.getImports()) {
+            //System.out.println("FullyQualifiedName: " + fullyQualifiedName);
             mappedClasses.put(fullyQualifiedName.substring(fullyQualifiedName.lastIndexOf(".") + 1), fullyQualifiedName);
         }
 
@@ -364,8 +364,8 @@ public class TypeUtils {
     public JmmType getVarExprType(JmmNode varRefExpr) {
 
         var varRefName = varRefExpr.get("name");
-
         var curNode = varRefExpr.getParent();
+        //System.out.println(curNode);
 
         var inMethod = false;
 
@@ -393,6 +393,16 @@ public class TypeUtils {
         if(table.getField(varRefName).isPresent()){
             return table.getField(varRefName).get().type();
         }
+
+        for (String importString : table.getImports()) {
+            String className = importString.substring(importString.lastIndexOf('.') + 1);
+            if (className.equals(varRefName)) {
+                return JmmClassType.ofStaticReference(importString, true);
+            }
+        }
+
+        if (table.getClassName().equals(varRefName))
+            return JmmClassType.ofInstance(table.getFullyQualifiedName(), false);
 
         return null;
     }
