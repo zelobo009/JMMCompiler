@@ -63,26 +63,27 @@ public class MethodExpr extends AnalysisVisitorWithTable {
             //System.out.println(externalTable.print());
             var argTypes = children.stream().skip(1).map(types::getExprType).toList();
 
-            var methodsWithName = targetTable.getMethods().stream()
+            var methodsWithName = new java.util.ArrayList<>(targetTable.getMethods().stream()
                     .filter(m -> m.name().equals(methodName))
-                    .toList();
+                    .toList());
 
-            if (methodsWithName.isEmpty()) {
-                if (isLocal && this.table.getSuperFullyQualifiedName() != null) {
-                    var superTableOpt = this.table.getImportedSymbolTable(this.table.getSuperFullyQualifiedName());
-                    if (superTableOpt.isPresent()) {
-                        targetTable = superTableOpt.get();
-                        // Re-run the search on the super table
-                        methodsWithName = targetTable.getMethods().stream()
-                                .filter(m -> m.name().equals(methodName))
-                                .toList();
-                    }
+            if (isLocal && this.table.getSuperFullyQualifiedName() != null) {
+                var superTableOpt = this.table.getImportedSymbolTable(this.table.getSuperFullyQualifiedName());
+                if (superTableOpt.isPresent()) {
+                    targetTable = superTableOpt.get();
+                    // Re-run the search on the super table
+                    methodsWithName.addAll(targetTable.getMethods().stream()
+                            .filter(m -> m.name().equals(methodName))
+                            .toList());
                 }
             }
+
             if (methodsWithName.isEmpty()) {
                 addReport(newError(expr, "Method '" + methodName + "' does not exist in class " + fqn));
                 return null;
             }
+            System.out.println(methodName);
+            System.out.println("ALL METH:"+ methodsWithName);
 
             var methodsWithCorrectCount = methodsWithName.stream()
                     .filter(m -> m.parameters().size() == argTypes.size())
@@ -90,6 +91,7 @@ public class MethodExpr extends AnalysisVisitorWithTable {
 
             if (methodsWithCorrectCount.isEmpty()) {
                 int expected = methodsWithName.getFirst().parameters().size();
+                System.out.println("FAILED");
                 addReport(newError(expr, String.format(
                         "Method '%s' in class %s expects %d arguments, but %d were provided.",
                         methodName, fqn, expected, argTypes.size())));
@@ -99,8 +101,6 @@ public class MethodExpr extends AnalysisVisitorWithTable {
             boolean matchFound = false;
             for (var method : methodsWithCorrectCount) {
                 var params = method.parameters();
-                System.out.println("Parameters: " + params);
-                System.out.println("Arguments: " + argTypes);
                 boolean typesMatch = true;
 
                 for (int i = 0; i < argTypes.size(); i++) {
