@@ -67,6 +67,22 @@ public class MethodExpr extends AnalysisVisitorWithTable {
                     .filter(m -> m.name().equals(methodName))
                     .toList());
 
+            var Sfqn = targetTable.getSuperFullyQualifiedName();
+
+            //collect possible methods from super of current table, even if imported. therefore, collecting all methods with same name.
+            while (Sfqn != null) {
+                var superTableOpt = this.table.getImportedSymbolTable(Sfqn);
+                if (superTableOpt.isPresent()) {
+                    targetTable = superTableOpt.get();
+                    methodsWithName.addAll(targetTable.getMethods().stream()
+                            .filter(m -> m.name().equals(methodName))
+                            .toList());
+                }
+                Sfqn = targetTable.getSuperFullyQualifiedName();
+
+            }
+
+            /*
             if (isLocal && this.table.getSuperFullyQualifiedName() != null) {
                 var superTableOpt = this.table.getImportedSymbolTable(this.table.getSuperFullyQualifiedName());
                 if (superTableOpt.isPresent()) {
@@ -76,7 +92,7 @@ public class MethodExpr extends AnalysisVisitorWithTable {
                             .filter(m -> m.name().equals(methodName))
                             .toList());
                 }
-            }
+            }*/
 
             if (methodsWithName.isEmpty()) {
                 addReport(newError(expr, "Method '" + methodName + "' does not exist in class " + fqn));
