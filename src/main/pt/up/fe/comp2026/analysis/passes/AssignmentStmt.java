@@ -38,6 +38,7 @@ public class AssignmentStmt extends AnalysisVisitor {
         if(rightType.isArray()){
             rightType = rightType.asArray().itemType();
         }
+        //System.out.println("Left type is: " + leftType);
 
         //System.out.println("Right type is: " + rightType);
 

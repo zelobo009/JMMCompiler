@@ -89,9 +89,10 @@ public class JmmSymbolTableBuilder {
 
         if(classDecl.toString().contains("extending:")) {
             extendsName = classDecl.get(JmmAttributes.CLASS_DECL.EXTENDING);
-            var tempType = TypeUtils.fromString(extendsName, false, declaredClasses, packagePath);
+            var tempName = getResolvedTypeName(extendsName);
+            var tempType = TypeUtils.fromString(tempName, false, declaredClasses, packagePath);
             if(!isPossibleType(tempType))
-                reports.add(newError(root, "Class " + extendsName + "is not defined."));
+                reports.add(newError(root, "Class " + extendsName + " is not defined."));
             else
                 superQualifiedName = declaredClasses.get(extendsName);
 
@@ -177,11 +178,12 @@ public class JmmSymbolTableBuilder {
     private MethodSymbol buildMethod(JmmNode method) {
         var methodName = method.get("name");
 
-        var type = method.getChildren(TYPE).getFirst().get("name");
+        var typeName = method.getChildren(TYPE).getFirst().get("name");
+        var resolvedType = getResolvedTypeName(typeName);
         var isArray = method.getChildren(TYPE).toString().contains("isArray");
         //System.out.println("[TODO] JmmSymbolTableBuilder.buildMethod(): Assuming return type of method is always int, and always has a single int parameter, needs to be expanded");
         //[TODO] Add isPossibleType to returnType
-        var returnType = TypeUtils.fromString(type, isArray, declaredClasses, packagePath);
+        var returnType = TypeUtils.fromString(resolvedType, isArray, declaredClasses, packagePath);
 
         List<Symbol> parameters = List.of();
         //System.out.println(method.getChildren());
@@ -189,7 +191,14 @@ public class JmmSymbolTableBuilder {
         boolean varsHasErrors = false;
 
         if (!method.getChildren(PARAM).isEmpty()) {
-            parameters = method.getChildren(PARAM).stream().map(param -> new Symbol(TypeUtils.fromString(param.getChildren().getFirst().get(JmmAttributes.TYPE.NAME), param.getChildren(TYPE).toString().contains("isArray"), declaredClasses, packagePath), param.get(JmmAttributes.PARAM.NAME))).toList();
+            parameters = method.getChildren(PARAM).stream().map(varDecl -> {
+                String rawName = varDecl.getChildren().getFirst().get(JmmAttributes.TYPE.NAME);
+                String resolvedName = getResolvedTypeName(rawName);
+                boolean isArrayL = varDecl.getChildren(TYPE).toString().contains("isArray");
+
+                return new Symbol(TypeUtils.fromString(resolvedName, isArrayL, declaredClasses, packagePath),
+                        varDecl.get(JmmAttributes.VAR_DECL.NAME));
+            }).toList();
             for (int i = 0; i < parameters.size(); i++) {
                 String paramName = parameters.get(i).name();
                 var paramType = parameters.get(i).type();
@@ -219,8 +228,14 @@ public class JmmSymbolTableBuilder {
 
         if(!method.getChildren(VAR_DECL).isEmpty()) {
             localFields = method.getChildren(VAR_DECL).stream()
-                    .map(varDecl -> new Symbol(TypeUtils.fromString(varDecl.getChildren().getFirst().get(JmmAttributes.TYPE.NAME), varDecl.getChildren(TYPE).toString().contains("isArray"), declaredClasses, packagePath), varDecl.get(JmmAttributes.VAR_DECL.NAME)))
-                    .toList();
+                    .map(varDecl -> {
+                        String rawName = varDecl.getChildren().getFirst().get(JmmAttributes.TYPE.NAME);
+                        String resolvedName = getResolvedTypeName(rawName);
+                        boolean isArrayL = varDecl.getChildren(TYPE).toString().contains("isArray");
+
+                        return new Symbol(TypeUtils.fromString(resolvedName, isArrayL, declaredClasses, packagePath),
+                                varDecl.get(JmmAttributes.VAR_DECL.NAME));
+                    }).toList();
 
             for (int i = 0; i < localFields.size(); i++) {
                 String varName = localFields.get(i).name();
@@ -284,20 +299,25 @@ public class JmmSymbolTableBuilder {
 
         var simpleName = base.asClass().name();
 
-        if (declaredClasses.containsKey(simpleName)) {
-            return true;
+        return simpleName.contains(".") || declaredClasses.containsKey(simpleName);
+    }
+
+    private String getResolvedTypeName(String typeName) {
+        if (declaredClasses.containsKey(typeName)) {
+            return declaredClasses.get(typeName);
         }
 
-        if (importer.isImplicitImport(simpleName)) {
-            var temp = importer.tryImplicitImport(simpleName);
-            String fullyQualifiedName = simpleName;
-            if (temp.isPresent())
-                fullyQualifiedName = temp.get().getFullyQualifiedName();
-            declaredClasses.put(simpleName, fullyQualifiedName);
-            return true;
+        if (importer.isImplicitImport(typeName)) {
+            var implicit = importer.tryImplicitImport(typeName);
+            if (implicit.isPresent()) {
+                String fqn = implicit.get().getFullyQualifiedName();
+                imports.add(fqn);
+                declaredClasses.put(typeName, fqn);
+                return fqn;
+            }
         }
 
-        return false;
+        return typeName;
     }
 
 

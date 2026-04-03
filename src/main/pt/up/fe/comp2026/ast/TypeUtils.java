@@ -297,7 +297,6 @@ public class TypeUtils {
 
         var leftName  = leftType.asClass().fullyQualifiedName();
         var rightName = rightType.asClass().fullyQualifiedName();
-
         var cls = table.getImporter().tryClassOf(rightName).or(() -> table.getImporter().loadImplicit(rightName)); // verifies if class is imported or implicit
 
         if (cls.isEmpty()) return false;
@@ -305,8 +304,9 @@ public class TypeUtils {
         Class<?> current = cls.get();
         // checks the inheritance of the subclass (leftSide)
         while (current != null) {
-            if (current.getSimpleName().equals(leftName)) return true; // checks name, importer loads implicit without full name
+            if (current.getCanonicalName().equals(leftName)) return true; // checks name, importer loads implicit without full name
             current = current.getSuperclass();
+
         }
 
         return false;
@@ -319,11 +319,11 @@ public class TypeUtils {
 
         // Get name of the method
         var methodName = methodDecl.get("name");
-        var declaredClasses = table.getDeclaredClasses();
+        var imports = table.getImports();
         var fqn = table.getFullyQualifiedName();
         Map<String, String> mappedClasses = new HashMap<>();
 
-        for(String fullyQualifiedName : declaredClasses) {
+        for(String fullyQualifiedName : imports) {
             mappedClasses.put(fullyQualifiedName.substring(fullyQualifiedName.lastIndexOf(".") + 1), fullyQualifiedName);
         }
 
