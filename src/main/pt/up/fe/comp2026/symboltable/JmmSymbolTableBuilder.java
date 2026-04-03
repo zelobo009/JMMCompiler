@@ -224,10 +224,16 @@ public class JmmSymbolTableBuilder {
 
             for (int i = 0; i < localFields.size(); i++) {
                 String varName = localFields.get(i).name();
+                var localType = localFields.get(i).type();
                 if (!localVariables.add(varName)) {
                     reports.add(newError(method, "'" + varName + "' is already defined as a variable in this method"));
                     localHasErrors = true;
                 }
+                else if (!isPossibleType(localType)) {
+                    reports.add(newError(method, varName + " has undefined type " + localType));
+                    varsHasErrors = true;
+                }
+
             }
         }
 
@@ -283,7 +289,11 @@ public class JmmSymbolTableBuilder {
         }
 
         if (importer.isImplicitImport(simpleName)) {
-            declaredClasses.put(simpleName, simpleName);
+            var temp = importer.tryImplicitImport(simpleName);
+            String fullyQualifiedName = simpleName;
+            if (temp.isPresent())
+                fullyQualifiedName = temp.get().getFullyQualifiedName();
+            declaredClasses.put(simpleName, fullyQualifiedName);
             return true;
         }
 

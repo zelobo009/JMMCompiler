@@ -72,8 +72,10 @@ public class ReturnStmt extends AnalysisVisitor {
             addReport(newError(retStmt, message));
             return null;
         }
-
+        //System.out.println(expr);
         JmmType actualType = typeUtils.getExprType(expr);
+
+        //System.out.println(actualType);
 
         if (!actualType.equals(expectedType)) {
             var message = String.format("Expected return type %s but got %s.",

@@ -154,7 +154,6 @@ public class TypeUtils {
      */
     public JmmType getExprType(JmmNode expr) {
 
-
         return switch (expr.getKind()) {
             case INTEGER_LITERAL -> intType();
             case BINARY_EXPR -> getBinExprType(expr);
@@ -171,10 +170,10 @@ public class TypeUtils {
     }
 
     public JmmType getMethodExprType(JmmNode methodCall){
-        System.out.println("[DEBUG] METHOD_EXPR name=" + methodCall.get("name") + " children: ");
-        for (var child : methodCall.getChildren()) {
+        //System.out.println("[DEBUG] METHOD_EXPR name=" + methodCall.get("name") + " children: ");
+        /*for (var child : methodCall.getChildren()) {
             System.out.println("  - " + child.getKind());
-        }
+        }*/
 
         var methodName = methodCall.get("name");
 
@@ -288,6 +287,7 @@ public class TypeUtils {
             mappedClasses.put(fullyQualifiedName.substring(fullyQualifiedName.lastIndexOf(".") + 1), fullyQualifiedName);
         }
 
+        mappedClasses.put(table.getClassName(), table.getFullyQualifiedName());
 
         return TypeUtils.fromString(expr.get("object"), false, mappedClasses, packagePath);
     }
