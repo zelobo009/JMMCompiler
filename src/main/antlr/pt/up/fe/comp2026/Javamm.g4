@@ -18,7 +18,7 @@ PROTECTED: 'protected';
 EXTENDS: 'extends';
 
 BOOLEAN : ('true'|'false') ;
-INTEGER : '0' | '-'?[1-9][0-9]* ;
+INTEGER : '0' | [1-9][0-9]* ;
 ID : [a-zA-Z_$]+[a-zA-Z0-9_$]* ;
 
 WS : [ \t\n\r\f]+ -> skip ;
@@ -80,7 +80,7 @@ stmt
     : '{'(stmt)* '}' #WrapStmt //
     | 'if' '(' condition = expr ')' stmt ('else' stmt)? #IfStmt //
     | 'while' '(' condition = expr ')' stmt #WhileStmt
-    | 'for' '(' stmt ';' expr ';' stmt ')' stmt #ForStmt
+    | 'for' '(' forAssign? ';' expr? ';' forAssign? ')' stmt? #ForStmt
     | expr ';' #ExpressionStmt //
     | name=ID '=' expr ';' #AssignStmt //
     | arr = ID '[' expr ']' '=' expr ';' #ArrayAssignStmt
@@ -112,6 +112,10 @@ expr
     | value=BOOLEAN #BooleanLiteral
     | 'this' #ThisExpr //Might become a literal at the top, not sure
     | name=ID #VarRefExpr //
+    ;
+
+forAssign
+    : name=ID '=' expr #AssignExpr
     ;
 
 
