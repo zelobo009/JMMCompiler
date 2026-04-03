@@ -29,6 +29,8 @@ public class JmmSymbolTableBuilder {
     private final List<Report> reports;
     private final List<String> imports;
     private final Map<String, String> declaredClasses;
+    private String packagePath;
+    private List<MethodSymbol> methodsS;
 
     /**
      * Only build() can create new instances, this ensures that each instance is used only once,
@@ -39,7 +41,9 @@ public class JmmSymbolTableBuilder {
         reports = new ArrayList<>();
         imports = new ArrayList<>();
         declaredClasses = new HashMap<>();
+        packagePath = "";
         this.importer = Importer.fromThisClassPath();
+        methodsS = new ArrayList<>();
     }
 
     private static Report newError(JmmNode node, String message) {
@@ -51,22 +55,47 @@ public class JmmSymbolTableBuilder {
                 null);
     }
 
+    private static Report newWarning(JmmNode node, String message) {
+        return Report.newWarn(
+                Stage.SEMANTIC,
+                NodeUtils.getLine(node),
+                NodeUtils.getColumn(node),
+                message,
+                null
+        );
+    }
+
     public static SymbolTableBuilderResult build(JmmNode root) {
         return new JmmSymbolTableBuilder(root).buildInternal();
     }
 
     private SymbolTableBuilderResult buildInternal() {
 
-
         var packageDecl = root.getChildren(PACKAGE_DECL).getFirst();
         var packagePathList = packageDecl.getObjectAsList("path", String.class);
         var packagePath = String.join(".", packagePathList);
+        this.packagePath = packagePath;
 
         var classDecl = root.getObject("classNode", JmmNode.class);
         SpecsCheck.checkArgument(CLASS_DECL.check(classDecl), () -> "Expected a class declaration: " + classDecl);
 
+        buildImports(root);
+
         this.className = classDecl.get("name");
         var fullyQualifiedName = packagePath + "." + className;
+        var extendsName = "";
+
+        String superQualifiedName = null;
+
+        if(classDecl.toString().contains("extending:")) {
+            extendsName = classDecl.get(JmmAttributes.CLASS_DECL.EXTENDING);
+            var tempType = TypeUtils.fromString(extendsName, false, declaredClasses, packagePath);
+            if(!isPossibleType(tempType))
+                reports.add(newError(root, "Class " + extendsName + "is not defined."));
+            else
+                superQualifiedName = declaredClasses.get(extendsName);
+
+        }
 
         // Check if className is available
         if (declaredClasses.containsKey(className)) {
@@ -77,10 +106,65 @@ public class JmmSymbolTableBuilder {
 
         var methods = buildMethods(classDecl);
 
-        var symbolTable = new JmmSymbolTable(imports, fullyQualifiedName, null, Collections.emptyList(), methods, importer);
+        var fields = buildFields(classDecl);
+
+        var symbolTable = new JmmSymbolTable(imports, fullyQualifiedName, superQualifiedName, fields, methods, importer);
 
         return new SymbolTableBuilderResult(symbolTable, reports);
     }
+
+    private void buildImports(JmmNode root) {
+
+        if (!root.getChildren(IMPORT_DECL).isEmpty()) {
+            var hasError = false;
+
+            var importNames = root.getChildren(IMPORT_DECL).stream().map(importDecl -> {
+                var importPathList = importDecl.getObjectAsList("importPath", String.class);
+                return String.join(".", importPathList);
+            }).toList();
+
+            for (var importName : importNames) {
+
+                if (imports.contains(importName))
+                {
+                    reports.add(newWarning(root, "Duplicate import declaration: " + importName));
+                }
+                else
+                {
+                    if (!importer.inClassPath(importName)) {
+                        reports.add(newError(root, "Imported class '" + importName + "' does not exist."));
+                        continue;
+                    }
+
+                    var classname = importName.substring(importName.lastIndexOf('.') + 1);
+                    if (declaredClasses.containsKey(classname))
+                    {
+                        hasError = true;
+                        reports.add(newError(root, "Different imports of classes with the same name, has " + classname + " and wants to import: " + importName));
+                    }
+                    else
+                    {
+                        imports.add(importName);
+                        declaredClasses.put(classname, importName);
+                    }
+                }
+            }
+
+            if (hasError) {
+                imports.clear();
+                declaredClasses.clear();
+            }
+        }
+    }
+
+    private List<Symbol> buildFields(JmmNode classDecl) {
+        //System.out.println(classDecl.getChildren());
+
+        return classDecl.getChildren(VAR_DECL).stream()
+                .map(varDecl -> new Symbol(TypeUtils.fromString(varDecl.getChildren().getFirst().get(JmmAttributes.TYPE.NAME), varDecl.getChildren(TYPE).toString().contains("isArray"), declaredClasses, packagePath), varDecl.get(JmmAttributes.VAR_DECL.NAME)))
+                .toList();
+    }
+
 
     private List<MethodSymbol> buildMethods(JmmNode classDecl) {
 
@@ -93,20 +177,127 @@ public class JmmSymbolTableBuilder {
     private MethodSymbol buildMethod(JmmNode method) {
         var methodName = method.get("name");
 
-        System.out.println("[TODO] JmmSymbolTableBuilder.buildMethod(): Assuming return type of method is always int, and always has a single int parameter, needs to be expanded");
-        var returnType = TypeUtils.intType();
+        var type = method.getChildren(TYPE).getFirst().get("name");
+        var isArray = method.getChildren(TYPE).toString().contains("isArray");
+        //System.out.println("[TODO] JmmSymbolTableBuilder.buildMethod(): Assuming return type of method is always int, and always has a single int parameter, needs to be expanded");
+        //[TODO] Add isPossibleType to returnType
+        var returnType = TypeUtils.fromString(type, isArray, declaredClasses, packagePath);
+
+        List<Symbol> parameters = List.of();
+        //System.out.println(method.getChildren());
+        Set<String> localParams = new HashSet<>();
+        boolean varsHasErrors = false;
+
+        if (!method.getChildren(PARAM).isEmpty()) {
+            parameters = method.getChildren(PARAM).stream().map(param -> new Symbol(TypeUtils.fromString(param.getChildren().getFirst().get(JmmAttributes.TYPE.NAME), param.getChildren(TYPE).toString().contains("isArray"), declaredClasses, packagePath), param.get(JmmAttributes.PARAM.NAME))).toList();
+            for (int i = 0; i < parameters.size(); i++) {
+                String paramName = parameters.get(i).name();
+                var paramType = parameters.get(i).type();
+                if (!localParams.add(paramName)) {
+                    reports.add(newError(method, "'" + paramName + "' is already defined as a parameter in this method"));
+                    varsHasErrors = true;
+                }
+                else if (!isPossibleType(paramType)) {
+                    reports.add(newError(method, paramName + " has undefined type " + paramType));
+                    varsHasErrors = true;
+                }
+
+            }
+        }
+
+        if (varsHasErrors)
+            parameters = List.of();
+
+        var params = parameters;
+
+        //System.out.println("[TODO] JmmSymbolTableBuilder.buildMethod(): Assuming all VarDecls are ints, needs to be expanded");
+        //System.out.println(method.getChildren());
+
+        List<Symbol> localFields = List.of();
+        boolean localHasErrors = false;
+        Set<String> localVariables = new HashSet<>();
+
+        if(!method.getChildren(VAR_DECL).isEmpty()) {
+            localFields = method.getChildren(VAR_DECL).stream()
+                    .map(varDecl -> new Symbol(TypeUtils.fromString(varDecl.getChildren().getFirst().get(JmmAttributes.TYPE.NAME), varDecl.getChildren(TYPE).toString().contains("isArray"), declaredClasses, packagePath), varDecl.get(JmmAttributes.VAR_DECL.NAME)))
+                    .toList();
+
+            for (int i = 0; i < localFields.size(); i++) {
+                String varName = localFields.get(i).name();
+                var localType = localFields.get(i).type();
+                if (!localVariables.add(varName)) {
+                    reports.add(newError(method, "'" + varName + "' is already defined as a variable in this method"));
+                    localHasErrors = true;
+                }
+                else if (!isPossibleType(localType)) {
+                    reports.add(newError(method, varName + " has undefined type " + localType));
+                    varsHasErrors = true;
+                }
+
+            }
+        }
 
 
-        var params = List.of(new Symbol(TypeUtils.intType(), method.getChildren(PARAM).getFirst().get(JmmAttributes.PARAM.NAME)));
+        // Check for intersections between local variables and parameters
+        for (int i = 0; i < localFields.size(); i++) {
+            String varName = localFields.get(i).name();
+            var varType = localFields.get(i).type();
+            if (localParams.contains(varName)) {
+                reports.add(newError(method, "'" + varName + "' is already defined as a parameter in this method"));
+                localHasErrors = true;
+            }
+            else if (!isPossibleType(varType)) {
+                reports.add(newError(method, varName + " has undefined type " + varType));
+                localHasErrors = true;
+            }
 
-        System.out.println("[TODO] JmmSymbolTableBuilder.buildMethod(): Assuming all VarDecls are ints, needs to be expanded");
-        var locals = method.getChildren(VAR_DECL).stream()
-                .map(varDecl -> new Symbol(TypeUtils.intType(), varDecl.get(JmmAttributes.VAR_DECL.NAME)))
-                .toList();
+        }
 
-        var visibility =  Visibility.PUBLIC;
+        if (localHasErrors)
+            localFields = List.of();
+
+        var locals = localFields;
+
+
+        var visibility = Visibility.PACKAGE_PROTECTED;
+        if (!method.getChildren(VISIBILITY).isEmpty())
+            visibility =  Visibility.fromString(method.getChildren(VISIBILITY).getFirst().get("name"));
+
         var isStatic = method.getBoolean(JmmAttributes.METHOD_DECL.IS_STATIC, false);
-        return new MethodSymbol(methodName, returnType, params, locals, isStatic, visibility);
+        var methodSymbol = new MethodSymbol(methodName, returnType, params, locals, isStatic, visibility);
+
+        if(methodsS.contains(methodSymbol)) {
+            reports.add(newError(method, "Repeated definition of method: " + methodName));
+        }
+
+        methodsS.add(methodSymbol);
+
+        return methodSymbol;
+    }
+
+    private boolean isPossibleType(JmmType type) {
+        var base = type.isArray() ? type.asArray().itemType() : type;
+
+        if (base.isPrimitive()) {
+            return true;
+        }
+
+        var simpleName = base.asClass().name();
+
+        if (declaredClasses.containsKey(simpleName)) {
+            return true;
+        }
+
+        if (importer.isImplicitImport(simpleName)) {
+            var temp = importer.tryImplicitImport(simpleName);
+            String fullyQualifiedName = simpleName;
+            if (temp.isPresent())
+                fullyQualifiedName = temp.get().getFullyQualifiedName();
+            declaredClasses.put(simpleName, fullyQualifiedName);
+            return true;
+        }
+
+        return false;
     }
 
 

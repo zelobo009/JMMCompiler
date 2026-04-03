@@ -1,0 +1,127 @@
+package pt.up.fe.comp2026.analysis.passes;
+
+import pt.up.fe.comp.jmm.analysis.table.Signature;
+import pt.up.fe.comp.jmm.analysis.table.Symbol;
+import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
+import pt.up.fe.comp.jmm.ast.JmmNode;
+import pt.up.fe.comp2026.analysis.AnalysisVisitor;
+import pt.up.fe.comp2026.analysis.AnalysisVisitorWithTable;
+import pt.up.fe.comp2026.ast.TypeUtils;
+import pt.up.fe.comp2026.jmm.ast.JmmKind;
+
+import java.sql.SQLOutput;
+
+public class MethodExpr extends AnalysisVisitorWithTable {
+
+    public MethodExpr(SymbolTable table) {
+        super(table);
+    }
+
+    @Override
+    protected void buildVisitor() {
+        addVisit(JmmKind.METHOD_EXPR, this::visitMethodExpr);
+    }
+
+    private Void visitMethodExpr(JmmNode expr, SymbolTable table) {
+        var methodName = expr.get("name");
+        var children = expr.getChildren();
+        var target = children.getFirst();
+        //System.out.println(target);
+        var targetType = types.getExprType(target);
+
+        String fqn = targetType.asClass().fullyQualifiedName();
+
+        if (targetType.isPrimitive()) {
+            addReport(newError(expr, "Cannot call methods on primitive type " + targetType));
+            return null;
+        }
+
+        SymbolTable targetTable = null;
+        boolean isLocal = fqn.equals(this.table.getClassName()) || fqn.equals(this.table.getFullyQualifiedName());
+
+        if (isLocal) {
+            if (target.getKind().toString().equals("THIS_EXPR")) {
+                JmmNode current = expr.getParent();
+                while (current != null) {
+                    if (current.getKind().toString().equals("METHOD_DECL") && "main".equals(current.get("name"))) {
+                        addReport(newError(expr, "Cannot use 'this' in a static context."));
+                        return null;
+                    }
+                    current = current.getParent();
+                }
+            }
+            targetTable = this.table;
+        } else {
+            var importedTableOpt = this.table.getImportedSymbolTable(fqn);
+            if (importedTableOpt.isPresent()) {
+                targetTable = importedTableOpt.get();
+            }
+        }
+
+        if (targetTable != null) {
+
+            //System.out.println(externalTable.print());
+            var argTypes = children.stream().skip(1).map(types::getExprType).toList();
+
+            var methodsWithName = targetTable.getMethods().stream()
+                    .filter(m -> m.name().equals(methodName))
+                    .toList();
+
+            if (methodsWithName.isEmpty()) {
+                if (isLocal && this.table.getSuperFullyQualifiedName() != null) {
+                    var superTableOpt = this.table.getImportedSymbolTable(this.table.getSuperFullyQualifiedName());
+                    if (superTableOpt.isPresent()) {
+                        targetTable = superTableOpt.get();
+                        // Re-run the search on the super table
+                        methodsWithName = targetTable.getMethods().stream()
+                                .filter(m -> m.name().equals(methodName))
+                                .toList();
+                    }
+                }
+            }
+            if (methodsWithName.isEmpty()) {
+                addReport(newError(expr, "Method '" + methodName + "' does not exist in class " + fqn));
+                return null;
+            }
+
+            var methodsWithCorrectCount = methodsWithName.stream()
+                    .filter(m -> m.parameters().size() == argTypes.size())
+                    .toList();
+
+            if (methodsWithCorrectCount.isEmpty()) {
+                int expected = methodsWithName.getFirst().parameters().size();
+                addReport(newError(expr, String.format(
+                        "Method '%s' in class %s expects %d arguments, but %d were provided.",
+                        methodName, fqn, expected, argTypes.size())));
+                return null;
+            }
+
+            boolean matchFound = false;
+            for (var method : methodsWithCorrectCount) {
+                var params = method.parameters();
+                System.out.println("Parameters: " + params);
+                System.out.println("Arguments: " + argTypes);
+                boolean typesMatch = true;
+
+                for (int i = 0; i < argTypes.size(); i++) {
+                    if (!argTypes.get(i).equals(params.get(i).type())) {
+                        typesMatch = false;
+                        break;
+                    }
+                }
+
+                if (typesMatch) {
+                    matchFound = true;
+                    break;
+                }
+            }
+
+            if (!matchFound) {
+                addReport(newError(expr, "Argument types do not match the parameters for method '" + methodName + "'."));
+            }
+
+        }
+
+        return null;
+    }
+}

@@ -164,4 +164,7 @@ public class JmmSymbolTable extends AJmmSymbolTable {
         return this.importer.tryImplicitImport(className);
     }
 
+    public Importer getImporter() {
+        return this.importer;
+    }
 }

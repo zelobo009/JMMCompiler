@@ -13,6 +13,8 @@ RETURN : 'return' ;
 PACKAGE: 'package';
 IMPORT: 'import';
 PUBLIC: 'public';
+PRIVATE: 'private';
+PROTECTED: 'protected';
 EXTENDS: 'extends';
 
 BOOLEAN : ('true'|'false') ;
@@ -38,7 +40,7 @@ packageDecl
     ;
 
 classDecl
-    : CLASS name=ID (EXTENDS ID)?
+    : CLASS name=ID (EXTENDS extending = ID)?
         '{'
             varDecl*
             methodDecl*
@@ -55,42 +57,49 @@ param
 
 
 type
-    : name = INT('[' ']')?
-    | name = BOOL('[' ']')?
+    : name = INT (isArray='[' ']')?
+    | name = BOOL (isArray='[' ']')?
     | name = VOID
-    | name = ID('[' ']')?
+    | name = ID (isArray='[' ']')?
+;
+
+visibility
+    : name = PUBLIC
+    | name = PRIVATE
+    | name = PROTECTED
 ;
 
 methodDecl locals[boolean isStatic=false]
-    : visibility=PUBLIC? (STATIC {$isStatic=true;})?
-        type name=ID
+    : visibility? (STATIC {$isStatic=true;})?
+        returntype= type name=ID
         '(' (param (',' param)*)? ')'
         '{' varDecl* stmt* '}'
     ;
 
 stmt
     : '{'(stmt)* '}' #WrapStmt //
-    | 'if' '(' condition = expr ')' stmt 'else' stmt #IfStmt //
+    | 'if' '(' condition = expr ')' stmt ('else' stmt)? #IfStmt //
     | 'while' '(' condition = expr ')' stmt #WhileStmt
     | expr ';' #ExpressionStmt //
-    | var = ID '=' expr ';' #AssignStmt //
+    | name=ID '=' expr ';' #AssignStmt //
     | arr = ID '[' expr ']' '=' expr ';' #ArrayAssignStmt
     | RETURN expr? ';' #ReturnStmt //
     ;
 
 expr
-    : expr op= '*' expr #BinaryExpr //
+    : expr '.' name=ID #FieldAccExpr //
+    | expr '.' name=ID '(' (expr (',' expr)*)? ')' #MethodExpr //
+    | expr '[' expr ']' #ArrayExpr //
+    | expr '.length' #LengthExpr //
+    | expr op= '*' expr #BinaryExpr //
     | expr op= '/' expr #BinaryExpr //
     | expr op= '+' expr #BinaryExpr //
     | expr op= '-' expr #BinaryExpr //
     | expr op= '<' expr #BinaryExpr //
     | expr op= '>' expr #BinaryExpr //
+    | expr op= '==' expr #BinaryExpr //
     | expr op= '&&' expr #BinaryExpr //
     | expr op= '||' expr #BinaryExpr //
-    | expr '[' expr ']' #ArrayExpr //
-    | expr '.length' #LengthExpr //
-    | expr '.' ID #FieldAccExpr //
-    | expr '.' ID '(' (expr (',' expr)*)? ')' #MethodExpr //
     | 'new' typeNode = type '[' expr ']' #NewArrayExpr //
     | 'new' object = ID '(' ')' #NewObjectExpr //
     | '!' expr #NegationExpr

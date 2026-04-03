@@ -8,6 +8,7 @@ import pt.up.fe.comp.jmm.parser.JmmParserResult;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.comp.jmm.report.ReportType;
 import pt.up.fe.comp.jmm.report.Stage;
+import pt.up.fe.comp2026.analysis.passes.*;
 import pt.up.fe.comp2026.symboltable.JmmSymbolTableBuilder;
 
 import java.util.ArrayList;
@@ -27,7 +28,13 @@ public class JmmAnalysisImpl implements JmmAnalysis {
      */
     private List<AnalysisPass> buildPasses(SymbolTable table) {
         return List.of(
-                // TODO: Add your analysis passes here
+                new UndeclaredVariable(),
+                new AssignmentStmt(),
+                new OperationType(),
+                new IfBooleanStmt(),
+                new WhileBooleanStmt(),
+                new ReturnStmt(),
+                new MethodExpr(table)
         );
     }
 
@@ -67,7 +74,7 @@ public class JmmAnalysisImpl implements JmmAnalysis {
 
                 // Return early in case of error report
                 if (hasSymbolTableErrors) {
-//                    System.out.println("Found errors: " + reports);
+//                  System.out.println("Found errors: " + reports);
                     return new JmmSemanticsResult(semanticsResult, reports);
                 }
 
