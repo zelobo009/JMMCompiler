@@ -80,6 +80,7 @@ stmt
     : '{'(stmt)* '}' #WrapStmt //
     | 'if' '(' condition = expr ')' stmt ('else' stmt)? #IfStmt //
     | 'while' '(' condition = expr ')' stmt #WhileStmt
+    | 'for' '(' stmt ';' expr ';' stmt ')' stmt #ForStmt
     | expr ';' #ExpressionStmt //
     | name=ID '=' expr ';' #AssignStmt //
     | arr = ID '[' expr ']' '=' expr ';' #ArrayAssignStmt
@@ -97,7 +98,10 @@ expr
     | expr op= '-' expr #BinaryExpr //
     | expr op= '<' expr #BinaryExpr //
     | expr op= '>' expr #BinaryExpr //
+    | expr op= '>=' expr #BinaryExpr //
+    | expr op= '<=' expr #BinaryExpr //
     | expr op= '==' expr #BinaryExpr //
+    | expr op= '!=' expr #BinaryExpr //
     | expr op= '&&' expr #BinaryExpr //
     | expr op= '||' expr #BinaryExpr //
     | 'new' typeNode = type '[' expr ']' #NewArrayExpr //

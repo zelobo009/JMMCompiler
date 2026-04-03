@@ -355,7 +355,7 @@ public class TypeUtils {
 
         return switch (operator) {
             case "+", "*","-","/" -> firstType;
-            case ">","<", "||", "&&", "==" -> JmmPrimitiveType.BOOLEAN;
+            case ">","<", "<=",">=","||", "&&", "==", "!=" -> JmmPrimitiveType.BOOLEAN;
             default ->
                     throw new RuntimeException("Unknown operator '" + operator + "' of expression '" + binaryExpr + "'");
         };

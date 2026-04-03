@@ -56,7 +56,7 @@ public class OperationType extends AnalysisVisitor {
                 }
                 break;
 
-                case ">","<":
+                case ">","<",">=","<=":
 
                 if(!TypeUtils.COMPARABLE_TYPES.contains(firstType)){
                     var message = "The arguments must be comparable";
@@ -88,7 +88,7 @@ public class OperationType extends AnalysisVisitor {
                     return null;
                 }
                 break;
-            case "==":
+            case "==", "!=":
                 return null;
             default:
                 break;
