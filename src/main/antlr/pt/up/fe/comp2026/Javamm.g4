@@ -81,6 +81,7 @@ stmt
     | 'if' '(' condition = expr ')' stmt ('else' stmt)? #IfStmt //
     | 'while' '(' condition = expr ')' stmt #WhileStmt
     | 'for' '(' forAssign? ';' expr? ';' forAssign? ')' stmt? #ForStmt
+    | 'do' stmt 'while' '(' expr ')' ';' #DoStmt
     | expr ';' #ExpressionStmt //
     | name=ID '=' expr ';' #AssignStmt //
     | arr = ID '[' expr ']' '=' expr ';' #ArrayAssignStmt

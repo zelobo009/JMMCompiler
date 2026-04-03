@@ -35,7 +35,8 @@ public class JmmAnalysisImpl implements JmmAnalysis {
                 new WhileBooleanStmt(),
                 new ReturnStmt(),
                 new MethodExpr(table),
-                new ForStmt()
+                new ForStmt(),
+                new DoStmt()
         );
     }
 
