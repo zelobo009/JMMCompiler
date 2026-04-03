@@ -8,6 +8,12 @@ VOID: 'void';
 CLASS : 'class' ;
 INT : 'int' ;
 BOOL: 'boolean';
+FLOAT   : 'float' ;
+DOUBLE  : 'double' ;
+BYTE    : 'byte' ;
+SHORT   : 'short' ;
+LONG    : 'long' ;
+CHAR    : 'char' ;
 STATIC : 'static' ;
 RETURN : 'return' ;
 PACKAGE: 'package';
@@ -19,6 +25,10 @@ EXTENDS: 'extends';
 
 BOOLEAN : ('true'|'false') ;
 INTEGER : '0' | [1-9][0-9]* ;
+FLOAT_LIT : [0-9]+ '.' [0-9]* ('f'|'F')
+          | [0-9]+ ('f'|'F') ;
+DOUBLE_LIT: [0-9]+ '.' [0-9]* ('d'|'D')? ;
+CHAR_LIT  : '\'' (~['\\] | '\\' .) '\'' ;
 ID : [a-zA-Z_$]+[a-zA-Z0-9_$]* ;
 
 WS : [ \t\n\r\f]+ -> skip ;
@@ -55,13 +65,18 @@ param
     : typeNode = type name=ID
 ;
 
-
 type
-    : name = INT (isArray='[' ']')?
-    | name = BOOL (isArray='[' ']')?
+    : name = INT    (isArray='[' ']')?
+    | name = BOOL   (isArray='[' ']')?
+    | name = FLOAT  (isArray='[' ']')?
+    | name = DOUBLE (isArray='[' ']')?
+    | name = BYTE   (isArray='[' ']')?
+    | name = SHORT  (isArray='[' ']')?
+    | name = LONG   (isArray='[' ']')?
+    | name = CHAR   (isArray='[' ']')?
     | name = VOID
-    | name = ID (isArray='[' ']')?
-;
+    | name = ID     (isArray='[' ']')?
+    ;
 
 visibility
     : name = PUBLIC
@@ -93,6 +108,7 @@ expr
     | expr '.' name=ID '(' (expr (',' expr)*)? ')' #MethodExpr //
     | expr '[' expr ']' #ArrayExpr //
     | expr '.length' #LengthExpr //
+    | op='-' expr    #UnaryMinusExpr
     | expr op= '*' expr #BinaryExpr //
     | expr op= '/' expr #BinaryExpr //
     | expr op= '+' expr #BinaryExpr //
@@ -110,7 +126,10 @@ expr
     | '!' expr #NegationExpr
     | '(' expr ')' #WrapExpr
     | value=INTEGER #IntegerLiteral //
+    | value=FLOAT_LIT #FloatLiteral
+    | value=DOUBLE_LIT #DoubleLiteral
     | value=BOOLEAN #BooleanLiteral
+    | value=CHAR_LIT #CharLiteral
     | 'this' #ThisExpr //Might become a literal at the top, not sure
     | name=ID #VarRefExpr //
     ;

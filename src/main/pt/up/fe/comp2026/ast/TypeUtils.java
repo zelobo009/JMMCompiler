@@ -156,6 +156,9 @@ public class TypeUtils {
 
         return switch (expr.getKind()) {
             case INTEGER_LITERAL -> intType();
+            case DOUBLE_LITERAL -> JmmPrimitiveType.DOUBLE;
+            case FLOAT_LITERAL -> JmmPrimitiveType.FLOAT;
+            case CHAR_LITERAL -> JmmPrimitiveType.CHAR;
             case BINARY_EXPR -> getBinExprType(expr);
             case VAR_REF_EXPR -> getVarExprType(expr);
             case BOOLEAN_LITERAL -> JmmPrimitiveType.BOOLEAN;
@@ -166,6 +169,14 @@ public class TypeUtils {
             case FIELD_ACC_EXPR -> getFieldAccType(expr);
             case METHOD_EXPR -> getMethodExprType(expr);
             case ARRAY_EXPR -> getExprType(expr.getChildren(EXPR).getFirst()).asArray().itemType();
+            case UNARY_MINUS_EXPR -> {
+                var inner = getExprType(expr.getChildren().getFirst());
+                if (inner == null || !inner.isPrimitive()) {
+                    // optionally report error here or let a pass handle it
+                    yield null;
+                }
+                yield inner;
+            }
             default -> getExprType(expr.getChildren(EXPR).getFirst());
         };
     }
