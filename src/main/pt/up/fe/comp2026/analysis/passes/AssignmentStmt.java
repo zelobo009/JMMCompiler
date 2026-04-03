@@ -24,9 +24,20 @@ public class AssignmentStmt extends AnalysisVisitor {
 
 
         var leftType  = typeUtils.getVarExprType(assignStmt);
+        var rightType = typeUtils.getExprType(assignStmt.getChildren().getLast());
+
+        if (leftType == null || rightType == null) return null;
+
+        if(leftType.isArray()){
+            leftType =  leftType.asArray().itemType();
+        }
+
         //System.out.println("Children of node are: " + assignStmt.getChildren());
         //System.out.println("Retrieving expr type of case: " + assignStmt.getChildren().getLast());
-        var rightType = typeUtils.getExprType(assignStmt.getChildren().getLast());
+
+        if(rightType.isArray()){
+            rightType = rightType.asArray().itemType();
+        }
 
         //System.out.println("Right type is: " + rightType);
 

@@ -35,7 +35,7 @@ public class OperationType extends AnalysisVisitor {
         var secondType = typeutils.getExprType(binaryExpr.getChildren().getLast());
 
         if(!firstType.equals(secondType)){
-            var message = "The two operands must have the same type";
+            var message = "The two operands must have the same type: "+ firstType + "," + secondType;
 
             addReport(Report.newError(Stage.SEMANTIC, NodeUtils.getLine(binaryExpr),
                     NodeUtils.getColumn(binaryExpr), message, null)

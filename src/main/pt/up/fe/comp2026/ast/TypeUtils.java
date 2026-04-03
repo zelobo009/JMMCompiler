@@ -165,6 +165,7 @@ public class TypeUtils {
             case NEW_ARRAY_EXPR -> getNewArrayType(expr);
             case FIELD_ACC_EXPR -> getFieldAccType(expr);
             case METHOD_EXPR -> getMethodExprType(expr);
+            case ARRAY_EXPR -> getExprType(expr.getChildren(EXPR).getFirst()).asArray().itemType();
             default -> getExprType(expr.getChildren(EXPR).getFirst());
         };
     }
@@ -260,7 +261,6 @@ public class TypeUtils {
         for(String fullyQualifiedName : table.getDeclaredClasses()) {
             mappedClasses.put(fullyQualifiedName.substring(fullyQualifiedName.lastIndexOf(".") + 1), fullyQualifiedName);
         }
-
 
         return TypeUtils.fromString(expr.getChildren(TYPE).getFirst().get("name"), false, mappedClasses, packagePath);
     }
