@@ -17,16 +17,18 @@ import java.util.Set;
 public class OperationType extends AnalysisVisitor {
 
     @Override
-    protected void buildVisitor(){
+    protected void buildVisitor() {
         addVisit(JmmKind.BINARY_EXPR, this::visitBinaryExpr);
+        addVisit(JmmKind.UNARY_EXPR, this::visitUnaryExpr);
+        addVisit(JmmKind.NEGATION_EXPR, this::visitNegExpr);
+
     }
 
 
-
-    public Void visitBinaryExpr(JmmNode binaryExpr, SymbolTable table){
+    public Void visitBinaryExpr(JmmNode binaryExpr, SymbolTable table) {
 
         var typeutils = new TypeUtils(table);
-        JmmType exprType =  typeutils.getExprType(binaryExpr);
+        JmmType exprType = typeutils.getExprType(binaryExpr);
 
         var operator = binaryExpr.get("op");
 
@@ -34,8 +36,8 @@ public class OperationType extends AnalysisVisitor {
 
         var secondType = typeutils.getExprType(binaryExpr.getChildren().getLast());
 
-        if(!firstType.equals(secondType)){
-            var message = "The two operands must have the same type: "+ firstType + "," + secondType;
+        if (!firstType.equals(secondType)) {
+            var message = "The two operands must have the same type: " + firstType + "," + secondType;
 
             addReport(Report.newError(Stage.SEMANTIC, NodeUtils.getLine(binaryExpr),
                     NodeUtils.getColumn(binaryExpr), message, null)
@@ -43,10 +45,10 @@ public class OperationType extends AnalysisVisitor {
             return null;
         }
 
-        switch (operator){
-            case "+","-","*","/":
+        switch (operator) {
+            case "+", "-", "*", "/", "%":
 
-                if(!TypeUtils.NUMERIC_TYPES.contains(firstType)){
+                if (!TypeUtils.NUMERIC_TYPES.contains(firstType)) {
                     var message = "The arguments must be numeric";
 
                     addReport(Report.newError(Stage.SEMANTIC, NodeUtils.getLine(binaryExpr),
@@ -56,9 +58,9 @@ public class OperationType extends AnalysisVisitor {
                 }
                 break;
 
-                case ">","<",">=","<=":
+            case ">", "<", ">=", "<=":
 
-                if(!TypeUtils.COMPARABLE_TYPES.contains(firstType)){
+                if (!TypeUtils.COMPARABLE_TYPES.contains(firstType)) {
                     var message = "The arguments must be comparable";
 
                     addReport(Report.newError(Stage.SEMANTIC, NodeUtils.getLine(binaryExpr),
@@ -70,7 +72,7 @@ public class OperationType extends AnalysisVisitor {
                 break;
             case "&&", "||":
 
-                if(!firstType.equals(exprType)){
+                if (!firstType.equals(exprType)) {
                     var message = "First operation argument expected to be bool";
 
                     addReport(Report.newError(Stage.SEMANTIC, NodeUtils.getLine(binaryExpr),
@@ -79,7 +81,7 @@ public class OperationType extends AnalysisVisitor {
 
                     return null;
                 }
-                if(!secondType.equals(exprType)){
+                if (!secondType.equals(exprType)) {
                     var message = "Second operation argument expected to be bool";
 
                     addReport(Report.newError(Stage.SEMANTIC, NodeUtils.getLine(binaryExpr),
@@ -95,11 +97,39 @@ public class OperationType extends AnalysisVisitor {
         }
 
 
-
-
         return null;
 
     }
 
+    public Void visitUnaryExpr(JmmNode unaryExpr, SymbolTable table) {
 
+        var typeutils = new TypeUtils(table);
+        JmmType exprType = typeutils.getExprType(unaryExpr.getChildren().getFirst());
+
+        if(!TypeUtils.NUMERIC_TYPES.contains(exprType)){
+            var message = "Unary operator expects a numeric type. Received following Type:" + exprType;
+
+            addReport(Report.newError(Stage.SEMANTIC, NodeUtils.getLine(unaryExpr),
+                    NodeUtils.getColumn(unaryExpr), message, null)
+            );
+        }
+
+        return null;
+    }
+
+
+    public Void visitNegExpr(JmmNode negExpr, SymbolTable table) {
+
+        var typeutils = new TypeUtils(table);
+        JmmType exprType = typeutils.getExprType(negExpr.getChildren().getFirst());
+
+        if(!exprType.equals(JmmPrimitiveType.BOOLEAN)){
+            var message = "Negation unary operator expects a boolean type. Received following Type:" + exprType;
+
+            addReport(Report.newError(Stage.SEMANTIC, NodeUtils.getLine(negExpr),
+                    NodeUtils.getColumn(negExpr), message, null)
+            );
+        }
+        return null;
+    }
 }

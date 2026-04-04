@@ -169,14 +169,14 @@ public class TypeUtils {
             case FIELD_ACC_EXPR -> getFieldAccType(expr);
             case METHOD_EXPR -> getMethodExprType(expr);
             case ARRAY_EXPR -> getExprType(expr.getChildren(EXPR).getFirst()).asArray().itemType();
-            case UNARY_MINUS_EXPR -> {
-                var inner = getExprType(expr.getChildren().getFirst());
-                if (inner == null || !inner.isPrimitive()) {
-                    // optionally report error here or let a pass handle it
-                    yield null;
-                }
-                yield inner;
-            }
+//            case UNARY_MINUS_EXPR -> {
+//                var inner = getExprType(expr.getChildren().getFirst());
+//                if (inner == null || !inner.isPrimitive()) {
+//                    // optionally report error here or let a pass handle it
+//                    yield null;
+//                }
+//                yield inner;
+//            }
             default -> getExprType(expr.getChildren(EXPR).getFirst());
         };
     }
@@ -365,7 +365,7 @@ public class TypeUtils {
         var firstType = getExprType(binaryExpr.getChildren(EXPR).getFirst());
 
         return switch (operator) {
-            case "+", "*","-","/" -> firstType;
+            case "+", "*","-","/","%" -> firstType;
             case ">","<", "<=",">=","||", "&&", "==", "!=" -> JmmPrimitiveType.BOOLEAN;
             default ->
                     throw new RuntimeException("Unknown operator '" + operator + "' of expression '" + binaryExpr + "'");

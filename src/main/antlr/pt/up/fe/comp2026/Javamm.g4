@@ -108,11 +108,16 @@ expr
     | expr '.' name=ID '(' (expr (',' expr)*)? ')' #MethodExpr //
     | expr '[' expr ']' #ArrayExpr //
     | expr '.length' #LengthExpr //
-    | op='-' expr    #UnaryMinusExpr
+    | op='-' expr #UnaryExpr
+    | op='--' expr #UnaryExpr
+    | op='+' expr #UnaryExpr
+    | op='++' expr #UnaryExpr
+    | '!' expr #NegationExpr
     | expr op= '*' expr #BinaryExpr //
     | expr op= '/' expr #BinaryExpr //
     | expr op= '+' expr #BinaryExpr //
     | expr op= '-' expr #BinaryExpr //
+    | expr op= '%' expr #BinaryExpr //
     | expr op= '<' expr #BinaryExpr //
     | expr op= '>' expr #BinaryExpr //
     | expr op= '>=' expr #BinaryExpr //
@@ -123,7 +128,6 @@ expr
     | expr op= '||' expr #BinaryExpr //
     | 'new' typeNode = type '[' expr ']' #NewArrayExpr //
     | 'new' object = ID '(' ')' #NewObjectExpr //
-    | '!' expr #NegationExpr
     | '(' expr ')' #WrapExpr
     | value=INTEGER #IntegerLiteral //
     | value=FLOAT_LIT #FloatLiteral
