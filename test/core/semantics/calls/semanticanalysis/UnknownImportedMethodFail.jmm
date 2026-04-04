@@ -1,0 +1,10 @@
+package core.semantics.calls.semanticanalysis;
+
+import util.io;
+
+class UnknownImportedMethodExample {
+
+    public void print() {
+        io.printUnknown(1);
+    }
+}

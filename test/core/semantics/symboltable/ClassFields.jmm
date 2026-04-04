@@ -1,0 +1,6 @@
+package core.semantics.symboltable;
+
+class ClassFields {
+    int value;
+    boolean flag;
+}

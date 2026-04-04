@@ -1,0 +1,12 @@
+package core.semantics.entityops.semanticanalysis;
+
+class ArithmeticOperationsExample {
+
+    public int compute(int first, int second) {
+        int sum;
+        int product;
+        sum = first + second;
+        product = first * second;
+        return sum + product;
+    }
+}

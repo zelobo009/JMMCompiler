@@ -1,0 +1,10 @@
+package core.semantics.entityops.semanticanalysis;
+
+class LogicalOperationsExample {
+
+    public boolean combine(boolean left, boolean right) {
+        boolean result;
+        result = left && right || !left;
+        return result;
+    }
+}

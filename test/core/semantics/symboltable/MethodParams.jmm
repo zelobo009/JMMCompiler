@@ -1,0 +1,8 @@
+package core.semantics.symboltable;
+
+class MethodParams {
+
+    public int add(int a, int b) {
+        return a + b;
+    }
+}

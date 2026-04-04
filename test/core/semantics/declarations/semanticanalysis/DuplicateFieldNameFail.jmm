@@ -1,0 +1,7 @@
+package core.semantics.declarations.semanticanalysis;
+
+class DuplicateFieldExample {
+    int counter;
+    boolean flag;
+    int counter;
+}

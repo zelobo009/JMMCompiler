@@ -1,0 +1,14 @@
+package core.semantics.symboltable;
+
+class LocalVars {
+
+    public int compute(int n) {
+        int result;
+        int temp;
+        boolean done;
+        result = n;
+        temp = n + 1;
+        done = false;
+        return result;
+    }
+}

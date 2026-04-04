@@ -1,0 +1,12 @@
+package core.semantics.declarations.semanticanalysis;
+
+class BaseNumber {
+    int value;
+}
+
+class PositiveNumber extends BaseNumber {
+
+    public int getValue() {
+        return value;
+    }
+}

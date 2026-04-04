@@ -1,0 +1,10 @@
+package core.semantics.declarations.semanticanalysis;
+
+import util.io;
+
+class ImportAndMainExample {
+
+    public static void main(String[] args) {
+        io.println(1);
+    }
+}

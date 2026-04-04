@@ -1,0 +1,11 @@
+package core.semantics.semanticanalysis;
+
+class UnknownMethodCall {
+
+    public int test() {
+        UnknownMethodCall o;
+        o = new UnknownMethodCall();
+        // error: method foo does not exist in UnknownMethodCall
+        return o.foo();
+    }
+}

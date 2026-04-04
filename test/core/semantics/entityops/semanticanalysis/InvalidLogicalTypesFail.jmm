@@ -1,0 +1,10 @@
+package core.semantics.entityops.semanticanalysis;
+
+class InvalidLogicalTypesExample {
+
+    public boolean test(int number) {
+        boolean result;
+        result = number && true;
+        return result;
+    }
+}

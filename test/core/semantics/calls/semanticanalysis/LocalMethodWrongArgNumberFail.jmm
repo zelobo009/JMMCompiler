@@ -1,0 +1,14 @@
+package core.semantics.calls.semanticanalysis;
+
+class LocalMethodWrongArgNumberExample {
+
+    public int increment(int value) {
+        return value + 1;
+    }
+
+    public int compute() {
+        int result;
+        result = increment(1, 2);
+        return result;
+    }
+}

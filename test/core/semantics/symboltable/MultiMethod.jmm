@@ -1,0 +1,18 @@
+package core.semantics.symboltable;
+
+class MultiMethod {
+
+    public void foo() {
+    }
+
+    public int bar() {
+        return 1;
+    }
+
+    public boolean baz() {
+        return true;
+    }
+
+    public static void main(String[] args) {
+    }
+}

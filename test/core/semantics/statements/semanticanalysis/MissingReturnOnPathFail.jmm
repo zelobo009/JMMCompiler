@@ -1,0 +1,11 @@
+package core.semantics.statements.semanticanalysis;
+
+class MissingReturnOnPathExample {
+
+    public int choose(boolean flag) {
+        if (flag) {
+            return 1;
+        }
+        // outro ramo não tem return explícito
+    }
+}

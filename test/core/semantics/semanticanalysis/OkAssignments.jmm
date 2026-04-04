@@ -1,0 +1,21 @@
+package core.semantics.semanticanalysis;
+
+import util.io;
+
+class OkAssignments {
+    int a;
+    boolean flag;
+
+    public int compute(int x, int y) {
+        int result;
+        result = x + y;
+        flag = result > 0;
+        return result;
+    }
+
+    public static void main(String[] args) {
+        OkAssignments o;
+        o = new OkAssignments();
+        io.println(o.compute(1, 2));
+    }
+}

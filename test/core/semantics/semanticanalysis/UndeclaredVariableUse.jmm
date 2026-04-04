@@ -1,0 +1,11 @@
+package core.semantics.semanticanalysis;
+
+class UndeclaredVariableUse {
+
+    public int test() {
+        int x;
+        x = 1;
+        // error: y was never declared
+        return x + y;
+    }
+}

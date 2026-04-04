@@ -1,0 +1,14 @@
+package core.semantics.calls.semanticanalysis;
+
+class LocalMethodCallsExample {
+
+    public int increment(int value) {
+        return value + 1;
+    }
+
+    public int compute() {
+        int result;
+        result = this.increment(3);
+        return result;
+    }
+}

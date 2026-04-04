@@ -1,0 +1,5 @@
+package core.semantics.symboltable;
+
+class ArrayField {
+    int[] data;
+}

@@ -1,0 +1,10 @@
+package core.semantics.statements.semanticanalysis;
+
+class ReturnTypeMismatchExample {
+
+    public int compute() {
+        boolean result;
+        result = true;
+        return result;
+    }
+}

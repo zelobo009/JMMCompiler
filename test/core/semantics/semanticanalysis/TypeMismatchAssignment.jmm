@@ -1,0 +1,13 @@
+package core.semantics.semanticanalysis;
+
+class TypeMismatchAssignment {
+    int a;
+    boolean flag;
+
+    public void test() {
+        a = 1;
+        flag = true;
+        // error: assigning boolean expression to int
+        a = flag && true;
+    }
+}

@@ -1,0 +1,18 @@
+package core.semantics.symboltable;
+
+class ReturnTypes {
+
+    public int getInt() {
+        return 1;
+    }
+
+    public boolean getBool() {
+        return true;
+    }
+
+    public int[] getArr() {
+        int[] arr;
+        arr = new int[1];
+        return arr;
+    }
+}

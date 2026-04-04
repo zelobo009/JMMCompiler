@@ -1,0 +1,10 @@
+package core.semantics.statements.semanticanalysis;
+
+class IfConditionNotBooleanExample {
+
+    public void run() {
+        if (1 + 2) {
+            // condição não booleana
+        }
+    }
+}

@@ -1,0 +1,14 @@
+package core.semantics.statements.semanticanalysis;
+
+class IfWhileConditionsExample {
+
+    public void run(int counter, boolean active) {
+        if (active && counter > 0) {
+            counter = counter - 1;
+        }
+
+        while (counter < 10 && active) {
+            counter = counter + 1;
+        }
+    }
+}

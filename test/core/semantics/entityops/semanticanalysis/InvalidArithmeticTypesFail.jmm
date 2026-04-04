@@ -1,0 +1,10 @@
+package core.semantics.entityops.semanticanalysis;
+
+class InvalidArithmeticTypesExample {
+
+    public int compute(boolean flag) {
+        int value;
+        value = flag + 1;
+        return value;
+    }
+}

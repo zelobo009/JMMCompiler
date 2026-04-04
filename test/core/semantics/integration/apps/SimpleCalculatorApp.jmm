@@ -1,0 +1,22 @@
+package core.semantics.integration.apps;
+
+import util.io;
+
+class SimpleCalculatorApp {
+
+    public int add(int left, int right) {
+        return left + right;
+    }
+
+    public int multiply(int left, int right) {
+        return left * right;
+    }
+
+    public static void main(String[] args) {
+        SimpleCalculatorApp calculator;
+        int result;
+        calculator = new SimpleCalculatorApp();
+        result = calculator.add(1, 2) + calculator.multiply(2, 3);
+        io.println(result);
+    }
+}

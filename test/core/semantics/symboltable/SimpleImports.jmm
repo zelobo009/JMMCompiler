@@ -1,0 +1,9 @@
+package core.semantics.symboltable;
+
+import util.io;
+import util.MathUtils;
+
+class SimpleImports {
+    public void doNothing() {
+    }
+}

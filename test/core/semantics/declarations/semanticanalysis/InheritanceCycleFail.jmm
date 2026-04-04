@@ -1,0 +1,9 @@
+package core.semantics.declarations.semanticanalysis;
+
+class FirstNumber extends SecondNumber {
+    int value;
+}
+
+class SecondNumber extends FirstNumber {
+    int other;
+}
