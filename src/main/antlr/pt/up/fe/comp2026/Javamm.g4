@@ -98,8 +98,8 @@ stmt
     | 'for' '(' forAssign? ';' expr? ';' forAssign? ')' stmt? #ForStmt
     | 'do' stmt 'while' '(' expr ')' ';' #DoStmt
     | expr ';' #ExpressionStmt //
+    | name=ID '[' expr ']' '=' expr ';' #ArrayAssignStmt
     | name=ID '=' expr ';' #AssignStmt //
-    | arr = ID '[' expr ']' '=' expr ';' #ArrayAssignStmt
     | RETURN expr? ';' #ReturnStmt //
     ;
 
@@ -127,6 +127,7 @@ expr
     | expr op= '&&' expr #BinaryExpr //
     | expr op= '||' expr #BinaryExpr //
     | 'new' typeNode = type '[' expr ']' #NewArrayExpr //
+    | 'new' typeNode = type '['']' '{' ( expr ( ',' expr)*)? '}' #NewArrayInitExpr
     | 'new' object = ID '(' ')' #NewObjectExpr //
     | '(' expr ')' #WrapExpr
     | value=INTEGER #IntegerLiteral //
