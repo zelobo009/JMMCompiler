@@ -165,7 +165,7 @@ public class TypeUtils {
             case LENGTH_EXPR -> JmmPrimitiveType.INT;
             case THIS_EXPR -> JmmClassType.ofInstance(table.getFullyQualifiedName(), false);
             case NEW_OBJECT_EXPR -> getNewObjectType(expr);
-            case NEW_ARRAY_EXPR -> getNewArrayType(expr);
+            case NEW_ARRAY_EXPR, NEW_ARRAY_INIT_EXPR -> getNewArrayType(expr);
             case FIELD_ACC_EXPR -> getFieldAccType(expr);
             case METHOD_EXPR -> getMethodExprType(expr);
             case ARRAY_EXPR -> getExprType(expr.getChildren(EXPR).getFirst()).asArray().itemType();
@@ -181,7 +181,7 @@ public class TypeUtils {
         };
     }
 
-    public JmmType getMethodExprType(JmmNode methodCall){
+    public JmmType getMethodExprType(JmmNode methodCall) {
         //System.out.println("[DEBUG] METHOD_EXPR name=" + methodCall.get("name") + " children: ");
         /*for (var child : methodCall.getChildren()) {
             System.out.println("  - " + child.getKind());
@@ -197,20 +197,19 @@ public class TypeUtils {
 
         var objectType = getExprType(methodCall.getChildren(EXPR).getFirst());
 
-        if(objectType.equals(JmmClassType.ofInstance(table.getFullyQualifiedName(),false))){
+        if (objectType.equals(JmmClassType.ofInstance(table.getFullyQualifiedName(), false))) {
             var method = table.getMethod(methodSig);
-            if(method.isPresent()){
+            if (method.isPresent()) {
                 return method.get().returnType();
             }
-        }
-        else if(objectType.isClass()){
+        } else if (objectType.isClass()) {
             var fqn = objectType.asClass().fullyQualifiedName();
 
             var importedTable = table.getImporter().getSymbolTableOf(fqn);
 
-            if(importedTable.isPresent()){
+            if (importedTable.isPresent()) {
                 var method = importedTable.get().getMethod(methodSig);
-                if(method.isPresent()){
+                if (method.isPresent()) {
                     return method.get().returnType();
                 }
             }
@@ -219,15 +218,15 @@ public class TypeUtils {
     }
 
 
-    public JmmType getFieldAccType(JmmNode field){
+    public JmmType getFieldAccType(JmmNode field) {
 
         StringBuilder fullName = new StringBuilder(field.get("name"));
 
-        while(field.getParent().isInstance(FIELD_ACC_EXPR)){
+        while (field.getParent().isInstance(FIELD_ACC_EXPR)) {
             fullName.insert(0, field.getParent().get("name") + ".");
             field = field.getParent();
         }
-        if(field.getParent().isInstance(THIS_EXPR)){
+        if (field.getParent().isInstance(THIS_EXPR)) {
             fullName.insert(0, table.getFullyQualifiedName() + ".");
         }
 
@@ -236,8 +235,7 @@ public class TypeUtils {
 
         int lastDot = fqn.lastIndexOf(".");
 
-        if (lastDot != -1)
-        {
+        if (lastDot != -1) {
             packagePath = fqn.substring(0, lastDot);
         } else {
             packagePath = "";
@@ -245,23 +243,22 @@ public class TypeUtils {
 
         Map<String, String> mappedClasses = new HashMap<>();
 
-        for(String fullyQualifiedName : table.getDeclaredClasses()) {
+        for (String fullyQualifiedName : table.getDeclaredClasses()) {
             mappedClasses.put(fullyQualifiedName.substring(fullyQualifiedName.lastIndexOf(".") + 1), fullyQualifiedName);
         }
         var finalName = fullName.toString();
 
 
-        return TypeUtils.fromString(finalName, false,mappedClasses, packagePath);
+        return TypeUtils.fromString(finalName, false, mappedClasses, packagePath);
     }
 
-    public JmmType getNewArrayType(JmmNode expr){
+    public JmmType getNewArrayType(JmmNode expr) {
         var fqn = table.getFullyQualifiedName();
         String packagePath;
 
         int lastDot = fqn.lastIndexOf(".");
 
-        if (lastDot != -1)
-        {
+        if (lastDot != -1) {
             packagePath = fqn.substring(0, lastDot);
         } else {
             packagePath = "";
@@ -269,23 +266,21 @@ public class TypeUtils {
 
         Map<String, String> mappedClasses = new HashMap<>();
 
-        for(String fullyQualifiedName : table.getDeclaredClasses()) {
+        for (String fullyQualifiedName : table.getDeclaredClasses()) {
             mappedClasses.put(fullyQualifiedName.substring(fullyQualifiedName.lastIndexOf(".") + 1), fullyQualifiedName);
         }
 
-        return TypeUtils.fromString(expr.getChildren(TYPE).getFirst().get("name"), false, mappedClasses, packagePath);
+        return TypeUtils.fromString(expr.getChildren(TYPE).getFirst().get("name"), true, mappedClasses, packagePath);
     }
 
 
-
-    public JmmType getNewObjectType(JmmNode expr){
+    public JmmType getNewObjectType(JmmNode expr) {
         var fqn = table.getFullyQualifiedName();
         String packagePath;
 
         int lastDot = fqn.lastIndexOf(".");
 
-        if (lastDot != -1)
-        {
+        if (lastDot != -1) {
             packagePath = fqn.substring(0, lastDot);
         } else {
             packagePath = "";
@@ -293,7 +288,7 @@ public class TypeUtils {
 
         Map<String, String> mappedClasses = new HashMap<>();
 
-        for(String fullyQualifiedName : table.getImports()) {
+        for (String fullyQualifiedName : table.getImports()) {
             //System.out.println("FullyQualifiedName: " + fullyQualifiedName);
             mappedClasses.put(fullyQualifiedName.substring(fullyQualifiedName.lastIndexOf(".") + 1), fullyQualifiedName);
         }
@@ -306,7 +301,7 @@ public class TypeUtils {
     public boolean isAssignable(JmmType leftType, JmmType rightType) {
         if (!leftType.isClass() || !rightType.isClass()) return false;
 
-        var leftName  = leftType.asClass().fullyQualifiedName();
+        var leftName = leftType.asClass().fullyQualifiedName();
         var rightName = rightType.asClass().fullyQualifiedName();
         var cls = table.getImporter().tryClassOf(rightName).or(() -> table.getImporter().loadImplicit(rightName)); // verifies if class is imported or implicit
 
@@ -315,7 +310,8 @@ public class TypeUtils {
         Class<?> current = cls.get();
         // checks the inheritance of the subclass (leftSide)
         while (current != null) {
-            if (current.getCanonicalName().equals(leftName)) return true; // checks name, importer loads implicit without full name
+            if (current.getCanonicalName().equals(leftName))
+                return true; // checks name, importer loads implicit without full name
             current = current.getSuperclass();
 
         }
@@ -334,7 +330,7 @@ public class TypeUtils {
         var fqn = table.getFullyQualifiedName();
         Map<String, String> mappedClasses = new HashMap<>();
 
-        for(String fullyQualifiedName : imports) {
+        for (String fullyQualifiedName : imports) {
             mappedClasses.put(fullyQualifiedName.substring(fullyQualifiedName.lastIndexOf(".") + 1), fullyQualifiedName);
         }
 
@@ -342,8 +338,7 @@ public class TypeUtils {
 
         int lastDot = fqn.lastIndexOf(".");
 
-        if (lastDot != -1)
-        {
+        if (lastDot != -1) {
             packagePath = fqn.substring(0, lastDot);
         } else {
             packagePath = "";
@@ -365,8 +360,8 @@ public class TypeUtils {
         var firstType = getExprType(binaryExpr.getChildren(EXPR).getFirst());
 
         return switch (operator) {
-            case "+", "*","-","/","%" -> firstType;
-            case ">","<", "<=",">=","||", "&&", "==", "!=" -> JmmPrimitiveType.BOOLEAN;
+            case "+", "*", "-", "/", "%" -> firstType;
+            case ">", "<", "<=", ">=", "||", "&&", "==", "!=" -> JmmPrimitiveType.BOOLEAN;
             default ->
                     throw new RuntimeException("Unknown operator '" + operator + "' of expression '" + binaryExpr + "'");
         };
@@ -381,7 +376,7 @@ public class TypeUtils {
         var inMethod = false;
 
 
-        while(curNode != null) {
+        while (curNode != null) {
             if (METHOD_DECL.check(curNode)) {
                 inMethod = true;
                 break;
@@ -389,19 +384,18 @@ public class TypeUtils {
             curNode = curNode.getParent();
         }
 
-        if(inMethod && table.getMethod(getMethodDeclSignature(curNode)).isPresent()){
+        if (inMethod && table.getMethod(getMethodDeclSignature(curNode)).isPresent()) {
             var method = table.getMethod(getMethodDeclSignature(curNode)).get();
 
 
-            if(method.getLocalVariable(varRefName).isPresent()){
+            if (method.getLocalVariable(varRefName).isPresent()) {
                 return method.getLocalVariable(varRefName).get().type();
-            }
-            else if(method.getParameter(varRefName).isPresent()){
+            } else if (method.getParameter(varRefName).isPresent()) {
                 return method.getParameter(varRefName).get().type();
             }
         }
 
-        if(table.getField(varRefName).isPresent()){
+        if (table.getField(varRefName).isPresent()) {
             return table.getField(varRefName).get().type();
         }
 
@@ -418,4 +412,26 @@ public class TypeUtils {
         return null;
     }
 
+    public JmmType getArrayExprType(JmmNode arrayExpr) {
+
+        var fqn = table.getFullyQualifiedName();
+        String packagePath;
+
+        int lastDot = fqn.lastIndexOf(".");
+
+        if (lastDot != -1) {
+            packagePath = fqn.substring(0, lastDot);
+        } else {
+            packagePath = "";
+        }
+
+        Map<String, String> mappedClasses = new HashMap<>();
+
+        for (String fullyQualifiedName : table.getDeclaredClasses()) {
+            mappedClasses.put(fullyQualifiedName.substring(fullyQualifiedName.lastIndexOf(".") + 1), fullyQualifiedName);
+        }
+
+        return TypeUtils.fromString(arrayExpr.get("name"), false, mappedClasses, packagePath);
+    }
 }
+
