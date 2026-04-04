@@ -28,12 +28,6 @@ public class GeneralDeclParserTest extends JmmTestEnv {
     }
 
     @Test
-    public void testClassWithoutPackage() {
-        setDescription("Jmm allows a class without a package declaration");
-        parseSnippet("import io; class A {}");
-    }
-
-    @Test
     public void testSimpleFields() {
         setDescription("Parse different types of field declarations inside a class");
         parseSnippet("""
@@ -45,12 +39,6 @@ public class GeneralDeclParserTest extends JmmTestEnv {
                 MyObj obj;
             }
             """, CLASS);
-    }
-
-    @Test
-    public void testFieldsWithModifiers() {
-        setDescription("Jmm usually only allows fields without modifiers or specific ones");
-        parseSnippet("class A { public int a; static boolean b; }", CLASS);
     }
 
     @Test

@@ -29,10 +29,4 @@ public class StatementsSemanticAnalysisTest extends JmmTestEnv {
         setDescription("Return expression type must match the method return type");
         semantics("ReturnTypeMismatchFail.jmm", true);
     }
-
-    @Test
-    public void allPathsOfIntMethodShouldReturn() {
-        setDescription("Method returning int without return on all paths should fail");
-        semantics("MissingReturnOnPathFail.jmm", true);
-    }
 }

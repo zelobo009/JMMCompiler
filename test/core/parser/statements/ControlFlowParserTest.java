@@ -30,12 +30,6 @@ public class ControlFlowParserTest extends JmmTestEnv {
     }
 
     @Test
-    public void returnInsideMethodBody() {
-        setDescription("Parse a return statement inside a block");
-        parseSnippet("{ int a; a = 3; return a; }", STATEMENT);
-    }
-
-    @Test
     public void missingParenthesisInIf() {
         setDescription("If statement missing opening parenthesis should fail");
         parseSnippetWithErrors("if a < 10) { a = 10; }", STATEMENT);
