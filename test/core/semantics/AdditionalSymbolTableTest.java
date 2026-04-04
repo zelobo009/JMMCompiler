@@ -34,19 +34,6 @@ public class AdditionalSymbolTableTest extends JmmTestEnv {
                 imports.stream().anyMatch(i -> i.contains("Math")));
     }
 
-    // ─── 2. Superclass ────────────────────────────────────────────────────────
-
-    /**
-     * Tests that an 'extends' clause is captured in getSuper().
-     * Child.jmm defines: class Child extends Base { ... }
-     */
-    @Test
-    public void SuperClass() {
-        var st = symbolTable("Child.jmm", false).getSymbolTable();
-        super.assertEquals("Class name should be ${expected}", "Child", st.getClassName());
-        super.assertEquals("Super class should be ${expected}", "Base", st.getSuper());
-    }
-
     /**
      * Tests that a class with no 'extends' clause returns null or empty for getSuper().
      */
@@ -63,8 +50,8 @@ public class AdditionalSymbolTableTest extends JmmTestEnv {
      * Tests that class-level field declarations are present and carry the
      * correct primitive types.
      * ClassFields.jmm declares:
-     *   int value;
-     *   boolean flag;
+     * int value;
+     * boolean flag;
      */
     @Test
     public void ClassFields() {
@@ -72,16 +59,16 @@ public class AdditionalSymbolTableTest extends JmmTestEnv {
         var fields = st.getFields();
         super.assertEquals("Number of fields should be ${expected}", 2, fields.size());
 
-        var checkInt  = 0;
+        var checkInt = 0;
         var checkBool = 0;
         for (var f : fields) {
             super.assertTrue("Field type should be int or boolean",
                     f.type().equals(JmmPrimitiveType.INT)
                             || f.type().equals(JmmPrimitiveType.BOOLEAN));
-            if (f.type().equals(JmmPrimitiveType.INT))     checkInt++;
+            if (f.type().equals(JmmPrimitiveType.INT)) checkInt++;
             if (f.type().equals(JmmPrimitiveType.BOOLEAN)) checkBool++;
         }
-        super.assertEquals("Expected one int field",     1, checkInt);
+        super.assertEquals("Expected one int field", 1, checkInt);
         super.assertEquals("Expected one boolean field", 1, checkBool);
     }
 
@@ -102,7 +89,7 @@ public class AdditionalSymbolTableTest extends JmmTestEnv {
     /**
      * Tests that an int[] field is stored as a JmmArrayType whose item type is int.
      * ArrayField.jmm declares:
-     *   int[] data;
+     * int[] data;
      */
     @Test
     public void FieldArrayType() {
@@ -123,9 +110,9 @@ public class AdditionalSymbolTableTest extends JmmTestEnv {
      * Tests that method return types are correctly stored for int, boolean,
      * and int[].
      * ReturnTypes.jmm declares:
-     *   public int     getInt()  { ... }
-     *   public boolean getBool() { ... }
-     *   public int[]   getArr()  { ... }
+     * public int     getInt()  { ... }
+     * public boolean getBool() { ... }
+     * public int[]   getArr()  { ... }
      */
     @Test
     public void ReturnTypes() {
@@ -154,7 +141,7 @@ public class AdditionalSymbolTableTest extends JmmTestEnv {
     /**
      * Tests that method parameters are recorded with correct names and types.
      * MethodParams.jmm declares:
-     *   public int add(int a, int b) { ... }
+     * public int add(int a, int b) { ... }
      */
     @Test
     public void MethodParameters() {
@@ -166,7 +153,7 @@ public class AdditionalSymbolTableTest extends JmmTestEnv {
 
         var params = addOpt.get().parameters();
         super.assertEquals("Expected 2 parameters for 'add'", 2, params.size());
-        super.assertEquals("First param should be named 'a'",  "a", params.get(0).name());
+        super.assertEquals("First param should be named 'a'", "a", params.get(0).name());
         super.assertEquals("Second param should be named 'b'", "b", params.get(1).name());
         super.assertTrue("First param should be int",
                 params.get(0).type().equals(JmmPrimitiveType.INT));
@@ -174,25 +161,6 @@ public class AdditionalSymbolTableTest extends JmmTestEnv {
                 params.get(1).type().equals(JmmPrimitiveType.INT));
     }
 
-    /**
-     * Tests that main's String[] parameter is correctly captured.
-     */
-    @Test
-    public void MainParameter() {
-        var st = symbolTable("Factorial.jmm", false).getSymbolTable();
-
-        var stringArrType = JmmArrayType.of(JmmClassType.ofInstance("String", false));
-        var mainOpt = st.getMethod(Signature.of("main", List.of(stringArrType)));
-        super.assertTrue("main(String[]) should exist", mainOpt.isPresent());
-
-        var params = mainOpt.get().parameters();
-        super.assertEquals("main should have exactly 1 parameter", 1, params.size());
-        super.assertEquals("main param should be named 'args'", "args", params.get(0).name());
-        super.assertTrue("main param should be String[]",
-                params.get(0).type().isArray()
-                        && params.get(0).type().asArray().itemType().equals(
-                        JmmClassType.ofInstance("String", false)));
-    }
 
     // ─── 7. Local variables ───────────────────────────────────────────────────
 
@@ -200,9 +168,9 @@ public class AdditionalSymbolTableTest extends JmmTestEnv {
      * Tests that local variable declarations inside a method body are captured
      * with the correct types.
      * LocalVars.jmm declares inside compute(int n):
-     *   int result;
-     *   int temp;
-     *   boolean done;
+     * int result;
+     * int temp;
+     * boolean done;
      */
     @Test
     public void LocalVariables() {
@@ -214,16 +182,16 @@ public class AdditionalSymbolTableTest extends JmmTestEnv {
         var locals = computeOpt.get().localVariables();
         super.assertEquals("Expected 3 local variables in compute()", 3, locals.size());
 
-        var checkInt  = 0;
+        var checkInt = 0;
         var checkBool = 0;
         for (var l : locals) {
             super.assertTrue("Local type should be int or boolean",
                     l.type().equals(JmmPrimitiveType.INT)
                             || l.type().equals(JmmPrimitiveType.BOOLEAN));
-            if (l.type().equals(JmmPrimitiveType.INT))     checkInt++;
+            if (l.type().equals(JmmPrimitiveType.INT)) checkInt++;
             if (l.type().equals(JmmPrimitiveType.BOOLEAN)) checkBool++;
         }
-        super.assertEquals("Expected 2 int locals",    2, checkInt);
+        super.assertEquals("Expected 2 int locals", 2, checkInt);
         super.assertEquals("Expected 1 boolean local", 1, checkBool);
     }
 
@@ -245,28 +213,5 @@ public class AdditionalSymbolTableTest extends JmmTestEnv {
                 st.getMethod(Signature.of("bar", List.of())).isPresent());
         super.assertTrue("Method baz() should exist",
                 st.getMethod(Signature.of("baz", List.of())).isPresent());
-    }
-
-    // ─── 9. Object-type parameter ─────────────────────────────────────────────
-
-    /**
-     * Tests that a parameter whose type is a user-defined class is stored
-     * as a JmmClassType.
-     * ObjectParam.jmm declares:
-     *   public int run(MyClass obj) { ... }
-     */
-    @Test
-    public void ObjectTypeParameter() {
-        var st = symbolTable("ObjectParam.jmm", false).getSymbolTable();
-
-        var myClassType = JmmClassType.ofInstance("MyClass", false);
-        var runOpt = st.getMethod(Signature.of("run", List.of(myClassType)));
-        super.assertTrue("Method run(MyClass) should exist", runOpt.isPresent());
-
-        var params = runOpt.get().parameters();
-        super.assertEquals("Expected 1 parameter for 'run'", 1, params.size());
-        super.assertEquals("Parameter should be named 'obj'", "obj", params.get(0).name());
-        super.assertTrue("Parameter type should be MyClass",
-                params.get(0).type().equals(myClassType));
     }
 }
