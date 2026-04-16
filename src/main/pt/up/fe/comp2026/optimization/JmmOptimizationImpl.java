@@ -1,8 +1,12 @@
 package pt.up.fe.comp2026.optimization;
 
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
+import pt.up.fe.comp.jmm.ast.AJmmVisitor;
+import pt.up.fe.comp.jmm.ast.NodeAttribute;
 import pt.up.fe.comp.jmm.ollir.JmmOptimization;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
+import pt.up.fe.comp2026.jmm.ast.JmmKind;
+import pt.up.fe.comp2026.optimization.visitors.ConstantPropagation;
 
 
 import java.util.Collections;
@@ -25,8 +29,15 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
     @Override
     public JmmSemanticsResult transformAst(JmmSemanticsResult semanticsResult) {
+        var rootNode = semanticsResult.getRootNode();
 
-        //TODO: Do your AST-based optimizations here
+        boolean changed = false;
+        do {
+            var visitor = new ConstantPropagation();
+            visitor.visit(rootNode, null);
+            changed = visitor.hasChanges();
+        } while (changed);
+
         return semanticsResult;
     }
 
