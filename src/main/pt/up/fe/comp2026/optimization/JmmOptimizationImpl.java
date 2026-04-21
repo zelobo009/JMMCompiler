@@ -6,6 +6,7 @@ import pt.up.fe.comp.jmm.ast.NodeAttribute;
 import pt.up.fe.comp.jmm.ollir.JmmOptimization;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp2026.jmm.ast.JmmKind;
+import pt.up.fe.comp2026.optimization.visitors.ConstantFolding;
 import pt.up.fe.comp2026.optimization.visitors.ConstantPropagation;
 
 
@@ -33,9 +34,12 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
         boolean changed = false;
         do {
-            var visitor = new ConstantPropagation();
-            visitor.visit(rootNode, null);
-            changed = visitor.hasChanges();
+            var propVisitor = new ConstantPropagation();
+            propVisitor.visit(rootNode, null);
+            changed = propVisitor.hasChanges();
+            var foldVisitor = new ConstantFolding();
+            foldVisitor.visit(rootNode, null);
+            changed = changed || foldVisitor.hasChanges();
         } while (changed);
 
         return semanticsResult;

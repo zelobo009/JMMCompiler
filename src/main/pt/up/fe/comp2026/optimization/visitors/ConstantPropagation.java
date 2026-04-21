@@ -14,7 +14,6 @@ public class ConstantPropagation extends AJmmVisitor<Void, Boolean> {
     private HashMap<String, JmmNode> variablesMap;
 
     private Boolean changes = false;
-    private MethodSymbol currentMethod;
 
     @Override
     protected void buildVisitor() {
@@ -51,18 +50,28 @@ public class ConstantPropagation extends AJmmVisitor<Void, Boolean> {
     private Boolean visitAssignStmt(JmmNode assignStmt, Void unused) {
         var varName = assignStmt.get("name");
 
+        for (var child : assignStmt.getChildren()) {
+            visit(child, null);
+        }
+
         var expr = assignStmt.getChildren().getLast();
 
-        var value = expr.get("value");
+        if (expr.hasAttribute("value")) {
+            var value = expr.get("value");
 
-        if (!(value.isEmpty())) {
+            var copied = expr.copy();
 
-            if (!variablesMap.containsKey(varName)) {
-                variablesMap.put(varName, expr);
+            if (!(value.isEmpty())) {
+
+                if (!variablesMap.containsKey(varName)) {
+                    variablesMap.put(varName, copied);
+                } else {
+                    variablesMap.replace(varName, copied);
+                }
             }
-            else {
-                variablesMap.replace(varName, expr);
-            }
+        }
+        else {
+            variablesMap.remove(varName);
         }
 
         return changes;
