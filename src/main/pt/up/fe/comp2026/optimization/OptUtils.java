@@ -63,8 +63,15 @@ public class OptUtils {
     }
 
     private String toPrimitiveOllirType(JmmPrimitiveType type) {
-        System.out.println("[TODO] OptUtils.toPrimitiveOllirType(): Assumes it is always int, needs to be expanded");
-        return "i32";
+        if(TypeUtils.NUMERIC_TYPES.contains(type)) return "i32";
+
+        if(type == JmmPrimitiveType.BOOLEAN) return "bool";
+
+        if(type.isArray()) return "array";
+
+
+
+        return "V";
     }
 
     public String sanitizeId(String id) {
