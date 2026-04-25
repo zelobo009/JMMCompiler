@@ -10,6 +10,7 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2026.ast.AccessType;
 import pt.up.fe.comp2026.ast.TypeUtils;
 
+import java.awt.*;
 import java.util.stream.Collectors;
 
 import static pt.up.fe.comp2026.jmm.ast.JmmKind.*;
@@ -81,18 +82,33 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         computation.append(lhs.getComputation());
         computation.append(rhs.getComputation());
 
-        // code to compute self
+
         JmmType resType = types.getExprType(node);
         String resOllirType = ollirTypes.toOllirType(resType);
         String code = ollirTypes.nextTemp() + resOllirType;
 
-        computation.append(code).append(SPACE)
-                .append(ASSIGN).append(resOllirType).append(SPACE)
-                .append(lhs.getCode()).append(SPACE);
+        if(op.equals("&&") || op.equals("||")){
+            var trueLabel = "if_true";
+            var exitLabel = "if_exit";
+            computation.append("if (").append(lhs.getCode()).append(") goto ").append(trueLabel).append(END_STMT);
+            computation.append(code).append(SPACE).append(ASSIGN).append(resOllirType).append(SPACE).append("false").append(resOllirType).append(END_STMT);
+            computation.append("goto ").append(exitLabel).append(END_STMT);
+            computation.append(trueLabel).append(":\n");
+            computation.append(code).append(SPACE).append(ASSIGN).append(resOllirType).append(SPACE).append(rhs.getCode()).append(END_STMT);
+            computation.append(exitLabel).append(":\n");
+        }
+        // code to compute self
 
-        JmmType type = types.getExprType(node);
-        computation.append(op).append(ollirTypes.toOllirType(type)).append(SPACE)
-                .append(rhs.getCode()).append(END_STMT);
+        else {
+            computation.append(code).append(SPACE)
+                    .append(ASSIGN).append(resOllirType).append(SPACE)
+                    .append(lhs.getCode()).append(SPACE);
+
+            JmmType type = types.getExprType(node);
+            computation.append(op).append(ollirTypes.toOllirType(type)).append(SPACE)
+                    .append(rhs.getCode()).append(END_STMT);
+
+        }
 
         return new OllirExprResult(code, computation);
     }
@@ -151,7 +167,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
 
         String code = ollirTypes.nextTemp() + ollirTypes.toOllirType(exprType);
 
-        computation.append(code).append(SPACE).append(ASSIGN).append(ollirTypes.toOllirType(exprType)).append(SPACE).append("!").append(lhs.getCode()).append(END_STMT);
+        computation.append(code).append(SPACE).append(ASSIGN).append(ollirTypes.toOllirType(exprType)).append(SPACE).append("!").append(ollirTypes.toOllirType(exprType)).append(SPACE).append(lhs.getCode()).append(END_STMT);
 
         return new OllirExprResult(code,computation);
     }
