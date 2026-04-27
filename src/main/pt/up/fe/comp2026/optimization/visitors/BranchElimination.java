@@ -8,13 +8,16 @@ public class BranchElimination extends AJmmVisitor<Void, Boolean> {
 
     private Boolean changes = false;
 
-<
     @Override
     protected void buildVisitor() {
         addVisit(JmmKind.WHILE_STMT, this::visitWhileStmt);
         addVisit(JmmKind.IF_STMT, this::visitIfStmt);
         addVisit(JmmKind.DO_STMT, this::visitDoStmt);
         setDefaultVisit(this::defaultVisit);
+    }
+
+    public Boolean hasChanges() {
+        return changes;
     }
 
     private Boolean defaultVisit(JmmNode node, Void unused) {
@@ -75,7 +78,17 @@ public class BranchElimination extends AJmmVisitor<Void, Boolean> {
 
     private Boolean visitDoStmt(JmmNode stmt, Void unused) {
 
+        var exprs = stmt.getChildren(JmmKind.EXPR);
 
+        if(exprs.getFirst().isInstance(JmmKind.BOOLEAN_LITERAL)) {
+            var condition = exprs.getFirst();
+            var doStmt = stmt.getChildren(JmmKind.STMT).getFirst();
+
+            if(condition.get("value").equals("false")) {
+                stmt.replace(doStmt);
+                changes = true;
+            }
+        }
 
         return changes;
     }

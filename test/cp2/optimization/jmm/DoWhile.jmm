@@ -1,0 +1,17 @@
+package cp2.optimization.jmm;
+
+class WhileFalse {
+
+    public int method() {
+        boolean cond;
+        int a;
+
+        cond = false;
+         do {
+            a = 1;
+        }
+        while (cond);
+        return 0;
+    }
+}
+
