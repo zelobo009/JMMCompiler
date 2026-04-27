@@ -32,15 +32,15 @@ public class JmmOptimizationImpl implements JmmOptimization {
     public JmmSemanticsResult transformAst(JmmSemanticsResult semanticsResult) {
         var rootNode = semanticsResult.getRootNode();
 
-//        boolean changed = false;
-//        do {
-//            var propVisitor = new ConstantPropagation();
-//            propVisitor.visit(rootNode, null);
-//            changed = propVisitor.hasChanges();
-//            var foldVisitor = new ConstantFolding();
-//            foldVisitor.visit(rootNode, null);
-//            changed = changed || foldVisitor.hasChanges();
-//        } while (changed);
+        boolean changed = false;
+        do {
+            var propVisitor = new ConstantPropagation();
+            propVisitor.visit(rootNode, null);
+            changed = propVisitor.hasChanges();
+            var foldVisitor = new ConstantFolding();
+            foldVisitor.visit(rootNode, null);
+            changed = changed || foldVisitor.hasChanges();
+        } while (changed);
 
         return semanticsResult;
     }
