@@ -1,0 +1,21 @@
+package cp2.optimization.jmm;
+
+class IfPropagation {
+
+    public int method() {
+        int a;
+        int b;
+        boolean cond;
+
+        a = 1;
+        cond = true;
+        if (cond) {
+            b = 1 + a;
+        }
+        else {
+            b = 2 + a;
+        }
+        return b;
+    }
+}
+
