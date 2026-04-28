@@ -59,7 +59,18 @@ public class OptUtils {
     }
 
     public String toOllirType(JmmType type) {
+        if(type.isPrimitive()) {
             return "." + toPrimitiveOllirType((JmmPrimitiveType) type);
+        }
+        else{
+            if(type.isClass()) {
+                return "." + type.asClass().name();
+            }
+            else if(type.isArray()){
+                return  "." + type.asArray().itemType();
+            }
+        }
+        return null;
     }
 
     private String toPrimitiveOllirType(JmmPrimitiveType type) {
@@ -68,8 +79,6 @@ public class OptUtils {
         if(type == JmmPrimitiveType.BOOLEAN) return "bool";
 
         if(type.isArray()) return "array";
-
-
 
         return "V";
     }

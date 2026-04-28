@@ -56,6 +56,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(PROGRAM, this::visitProgram);
         addVisit(PACKAGE_DECL, this::visitPackageDecl);
         addVisit(CLASS_DECL, this::visitClass);
+        addVisit(IMPORT_DECL, this::visitImport);
         addVisit(VAR_DECL, this::simpleVarDecl);
         addVisit(PARAM, this::visitParam);
         addVisit(TYPE, this::visitType);
@@ -65,7 +66,12 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(WHILE_STMT, this::visitWhileStmt);
         addVisit(WRAP_STMT, this::visitWrapStmt);
         addVisit(IF_STMT, this::visitIfStmt);
+
 //        setDefaultVisit(this::defaultVisit);
+    }
+
+    private String visitImport(JmmNode node, Void unused){
+        return "";
     }
 
     private String visitIfStmt(JmmNode ifStmt, Void unused){
@@ -113,8 +119,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         return "";
     }
 
-
-
     private String visitPackageDecl(JmmNode packageDecl, Void unused) {
         return "package " + String.join(".", packageDecl.getObjectAsList("path", String.class)) + ";\n";
     }
@@ -158,25 +162,56 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         // code to compute self
         // statement has type of lhs
         var varName = node.get(JmmAttributes.ASSIGN_STMT.NAME);
-        JmmType thisType = TypeUtils.intType();
+
+
+        var method = node.getAncestor(METHOD_DECL);
+
+
+
+        method.ifPresent(jmmNode -> currentMethod = table.getMethod(types.getMethodDeclSignature(jmmNode)).get());
+
+        if(!(currentMethod.getLocalVariable(varName).isPresent() || currentMethod.getParameter(varName).isPresent() )){
+
+        }
+
+
+        JmmType thisType = types.getVarExprType(node);
         String typeString = ollirTypes.toOllirType(thisType);
         var varCode = ollirTypes.sanitizeId(varName) + typeString;
 
 
         var code = new StringBuilder();
 
-        code.append(rhs.getComputation());
 
-        code.append(varCode);
-        code.append(SPACE);
+        if(!(currentMethod.getLocalVariable(varName).isPresent() || currentMethod.getParameter(varName).isPresent() )){
+            code.append(rhs.getComputation());
+            code.append("putfield(this, ").append(varCode).append(", ").append(rhs.getCode()).append(")").append(".V").append(END_STMT);
+        }
 
-        code.append(ASSIGN);
-        code.append(typeString);
-        code.append(SPACE);
+        else {
 
-        code.append(rhs.getCode());
+            var assignment = node.getChild(0);
 
-        code.append(END_STMT);
+            code.append(rhs.getComputation());
+
+            code.append(varCode);
+            code.append(SPACE);
+
+            code.append(ASSIGN);
+            code.append(typeString);
+            code.append(SPACE);
+
+            if (assignment.getKind().equals(VAR_REF_EXPR)) {
+                method.ifPresent(jmmNode -> currentMethod = table.getMethod(types.getMethodDeclSignature(jmmNode)).get());
+                if (!currentMethod.getLocalVariable(assignment.get("name")).isPresent()) {
+                    code.append("getfield(this, ").append(rhs.getCode()).append(')').append(typeString);
+                }
+            } else {
+                code.append(rhs.getCode());
+            }
+
+            code.append(END_STMT);
+        }
 
         return code.toString();
     }

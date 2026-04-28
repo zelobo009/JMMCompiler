@@ -49,10 +49,21 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         addVisit(UNARY_EXPR, this::visitUnaryExpr);
         addVisit(WRAP_EXPR, this::visitWrapExpr);
         addVisit(NEGATION_EXPR, this::visitNegExpr);
+        addVisit(THIS_EXPR, this::visitThisExpr);
     }
 
     private OllirExprResult visitWrapExpr(JmmNode node, Void unused){
         return visit(node.getChild(0));
+    }
+
+    private OllirExprResult visitThisExpr(JmmNode node, Void unused){
+        if(node.getChildren().isEmpty()) {
+            StringBuilder code = new StringBuilder();
+
+            return new OllirExprResult("this."+table.getClassName());
+        }
+
+        return new OllirExprResult("this");
     }
 
     private OllirExprResult visitBoolean(JmmNode node, Void unused){
@@ -61,6 +72,8 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         String code = node.get("value") + ollirBool;
         return new OllirExprResult(code);
     }
+
+
 
     private OllirExprResult visitInteger(JmmNode node, Void unused) {
         var intType = TypeUtils.intType();
@@ -178,6 +191,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         JmmType type = types.getExprType(node);
         String ollirType = ollirTypes.toOllirType(type);
 
+        //TODO: verify if its field and do computation
         String code = id + ollirType;
 
         return new OllirExprResult(code);
