@@ -74,7 +74,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         var lCode = visit(node.getChild(0));
 
         computation.append(code).append(SPACE).append(ASSIGN).append(".i32").append(SPACE)
-                .append("arraylenght(").append(lCode).append(")").append(".i32");
+                .append("arraylenght(").append(lCode.getCode()).append(")").append(".i32").append(END_STMT);
 
         return new OllirExprResult(code, computation);
     }
