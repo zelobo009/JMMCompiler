@@ -14,6 +14,7 @@ import pt.up.fe.comp2026.ast.TypeUtils;
 import pt.up.fe.comp2026.jmm.ast.JmmAttributes;
 import pt.up.fe.specs.util.utilities.StringLines;
 
+import java.util.List;
 import java.util.stream.Collectors;
 
 import static pt.up.fe.comp2026.jmm.ast.JmmKind.*;
@@ -71,7 +72,9 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     }
 
     private String visitImport(JmmNode node, Void unused){
-        return "";
+        List<String> importPath = node.getObjectAsList("importPath", String.class);
+        String fullPath = String.join(".", importPath);
+        return "import " + fullPath + ";\n";
     }
 
     private String visitIfStmt(JmmNode ifStmt, Void unused){
@@ -112,7 +115,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     }
 
     private String visitParam(JmmNode varDecl, Void unused) {
-        return varDecl.get("name") + ollirTypes.toOllirType(varDecl.getObject("typeNode", JmmNode.class));
+        return ollirTypes.sanitizeId(varDecl.get("name")) + ollirTypes.toOllirType(varDecl.getObject("typeNode", JmmNode.class));
     }
 
     private String visitType(JmmNode typeNode, Void unused){
@@ -308,6 +311,12 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         code.append(NL);
         code.append(table.getClassName());
 
+        var constuctClass = table.getSuper();
+
+        if (constuctClass != null && !constuctClass.isEmpty()) {
+            code.append(SPACE).append("extends").append(SPACE).append(constuctClass);
+        }
+
         code.append(L_BRACKET);
         code.append(NL);
         code.append(NL);
@@ -327,12 +336,21 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     }
 
     private String buildConstructor() {
+        var constuctClass = table.getSuper();
+
+        if (constuctClass != null && !constuctClass.isEmpty()) {
+            return """
+                    .construct %s().V {
+                        invokespecial(this."%s", "<init>").V;
+                    }
+                    """.formatted(table.getClassName(), constuctClass);
+        }
         return """
                 .construct %s().V {
                     invokespecial(this, "<init>").V;
                 }
                 """.formatted(table.getClassName());
-    }
+        }
 
     private String visitProgram(JmmNode node, Void unused) {
 

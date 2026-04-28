@@ -59,17 +59,24 @@ public class OptUtils {
     }
 
     public String toOllirType(JmmType type) {
-        if(type.isPrimitive()) {
-            return "." + toPrimitiveOllirType((JmmPrimitiveType) type);
-        }
-        else{
-            if(type.isClass()) {
-                return "." + type.asClass().name();
-            }
-            else if(type.isArray()){
-                return  "." + type.asArray().itemType();
+
+        if(type.isArray()) {
+            JmmType itemType = type.asArray().itemType();
+            if (itemType.isPrimitive()) {
+                return ".array." + toPrimitiveOllirType((JmmPrimitiveType) itemType);
+            } else {
+                return ".array." + itemType.asClass().name().replace("[]", "");
             }
         }
+        else {
+            if(type.isPrimitive()) {
+                return "." + toPrimitiveOllirType((JmmPrimitiveType) type);
+            }
+            else if(type.isClass()) {
+                return "." + type.asClass().name().replace("[]", "");
+            }
+        }
+
         return null;
     }
 
@@ -77,8 +84,6 @@ public class OptUtils {
         if(TypeUtils.NUMERIC_TYPES.contains(type)) return "i32";
 
         if(type == JmmPrimitiveType.BOOLEAN) return "bool";
-
-        if(type.isArray()) return "array";
 
         return "V";
     }
