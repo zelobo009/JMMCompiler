@@ -217,7 +217,14 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
         JmmType thisType = types.getVarExprType(node);
-        String typeString = ollirTypes.toOllirType(thisType);
+        String typeString = "";
+
+        if(thisType.isArray()){
+            typeString = ".array" +ollirTypes.toOllirType(thisType.asArray().itemType());
+        }
+        else {
+            typeString = ollirTypes.toOllirType(thisType);
+        }
         var varCode = ollirTypes.sanitizeId(varName) + typeString;
 
 
@@ -255,8 +262,16 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     private String visitReturn(JmmNode node, Void unused) {
 
         JmmType retType;
+        String retString = "";
+
         if(!node.getChildren().isEmpty()) {
             retType = types.getExprType(node.getChild(0));
+            if(retType.isArray()){
+                retString = ".array" + ollirTypes.toOllirType(retType.asArray().itemType());
+            }
+            else {
+                retString = ollirTypes.toOllirType(retType);
+            }
         }
         else {
             retType = JmmPrimitiveType.VOID;
@@ -268,7 +283,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         code.append(expr.getComputation());
         code.append("ret");
-        code.append(ollirTypes.toOllirType(retType));
+        code.append(retString);
         code.append(SPACE);
 
         code.append(expr.getCode());

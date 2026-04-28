@@ -79,7 +79,7 @@ public class OptUtils {
 
         if(type == JmmPrimitiveType.BOOLEAN) return "bool";
 
-        if(type.isArray()) return "array";
+        if(type.isArray()) return "array." + toPrimitiveOllirType(type.asArray().itemType().asPrimitive());
 
         return "V";
     }

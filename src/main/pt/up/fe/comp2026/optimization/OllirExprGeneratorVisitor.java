@@ -62,7 +62,29 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
     private OllirExprResult visitMethodExpr(JmmNode node, Void unused){
         //TODO: IDKKKK
 
-        return null;
+        var type = types.getExprType(node);
+
+        var lhs = visit(node.getChild(0));
+
+        var ollirType = ollirTypes.toOllirType(type);
+
+        StringBuilder computation = new StringBuilder();
+
+        var methodname = node.get("name");
+
+        if(ollirType.equals(".V")){
+
+            return new OllirExprResult("invokevirtual(" + lhs.getCode() + ", " + methodname + ")" + ".V" + END_STMT,computation);
+        }
+
+        else{
+            var code = ollirTypes.nextTemp() + ollirType;
+
+            computation.append(code).append(SPACE).append(ASSIGN).append(ollirType).append(SPACE).append("invokevirtual(").append(lhs.getCode()).append(", ").append(methodname).append(")").append(ollirType).append(END_STMT);
+
+            return new OllirExprResult(code,computation);
+        }
+
     }
 
     private OllirExprResult visitLength(JmmNode node, Void unused){
@@ -74,7 +96,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         var lCode = visit(node.getChild(0));
 
         computation.append(code).append(SPACE).append(ASSIGN).append(".i32").append(SPACE)
-                .append("arraylenght(").append(lCode.getCode()).append(")").append(".i32").append(END_STMT);
+                .append("arraylength(").append(lCode.getCode()).append(")").append(".i32").append(END_STMT);
 
         return new OllirExprResult(code, computation);
     }
@@ -84,14 +106,14 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
 
         var length = node.getChildren(EXPR).getFirst();
 
-        var ollirType = ollirTypes.toOllirType(types.getExprType(node));
+        var ollirType = ollirTypes.toOllirType(types.getExprType(node).asArray().itemType());
 
         var lCode = visit(length);
         StringBuilder code = new StringBuilder();
         StringBuilder computation = new StringBuilder();
         computation.append(lCode.getComputation());
 
-        code.append("new(array, ").append(lCode.getCode()).append(").array").append(ollirType).append(END_STMT);
+        code.append("new(array, ").append(lCode.getCode()).append(").array").append(ollirType);
 
         return new OllirExprResult(code.toString(),computation);
     }
@@ -257,6 +279,10 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         var id = ollirTypes.sanitizeId(node.get("name"));
         JmmType type = types.getExprType(node);
         String ollirType = ollirTypes.toOllirType(type);
+
+        if(type.isArray()){
+            ollirType = ".array" + ollirTypes.toOllirType(type.asArray().itemType());
+        }
 
         //TODO: verify if its field and do computation
 
