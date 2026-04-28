@@ -33,7 +33,7 @@ public class JmmOptimizationImpl implements JmmOptimization {
     @Override
     public JmmSemanticsResult transformAst(JmmSemanticsResult semanticsResult) {
 
-        //if (CompilerConfig.getOptimize(semanticsResult.config())) {
+        if (CompilerConfig.getOptimize(semanticsResult.config())) {
             var rootNode = semanticsResult.getRootNode();
             boolean changed = false;
             do {
@@ -46,7 +46,7 @@ public class JmmOptimizationImpl implements JmmOptimization {
                 elimVisitor.visit(rootNode, null);
                 changed = changed || foldVisitor.hasChanges() || elimVisitor.hasChanges();
             } while (changed);
-        //}
+        }
 
         return semanticsResult;
     }
