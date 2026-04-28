@@ -59,18 +59,19 @@ public class OptUtils {
     }
 
     public String toOllirType(JmmType type) {
+
+        if(type.isArray()){
+            return  "." + type.asArray().itemType();
+        }
+        if(type.isClass()) {
+            return "." + type.asClass().name();
+        }
         if(type.isPrimitive()) {
             return "." + toPrimitiveOllirType((JmmPrimitiveType) type);
         }
-        else{
-            if(type.isClass()) {
-                return "." + type.asClass().name();
-            }
-            else if(type.isArray()){
-                return  "." + type.asArray().itemType();
-            }
-        }
+
         return null;
+
     }
 
     private String toPrimitiveOllirType(JmmPrimitiveType type) {
