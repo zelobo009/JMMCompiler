@@ -5,7 +5,9 @@ import pt.up.fe.comp.jmm.ast.AJmmVisitor;
 import pt.up.fe.comp.jmm.ast.NodeAttribute;
 import pt.up.fe.comp.jmm.ollir.JmmOptimization;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
+import pt.up.fe.comp2026.CompilerConfig;
 import pt.up.fe.comp2026.jmm.ast.JmmKind;
+import pt.up.fe.comp2026.optimization.visitors.BranchElimination;
 import pt.up.fe.comp2026.optimization.visitors.ConstantFolding;
 import pt.up.fe.comp2026.optimization.visitors.ConstantPropagation;
 
@@ -30,17 +32,21 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
     @Override
     public JmmSemanticsResult transformAst(JmmSemanticsResult semanticsResult) {
-        var rootNode = semanticsResult.getRootNode();
 
-//        boolean changed = false;
-//        do {
-//            var propVisitor = new ConstantPropagation();
-//            propVisitor.visit(rootNode, null);
-//            changed = propVisitor.hasChanges();
-//            var foldVisitor = new ConstantFolding();
-//            foldVisitor.visit(rootNode, null);
-//            changed = changed || foldVisitor.hasChanges();
-//        } while (changed);
+        if (CompilerConfig.getOptimize(semanticsResult.config())) {
+            var rootNode = semanticsResult.getRootNode();
+            boolean changed = false;
+            do {
+                var propVisitor = new ConstantPropagation();
+                propVisitor.visit(rootNode, null);
+                changed = propVisitor.hasChanges();
+                var foldVisitor = new ConstantFolding();
+                foldVisitor.visit(rootNode, null);
+                var elimVisitor = new BranchElimination();
+                elimVisitor.visit(rootNode, null);
+                changed = changed || foldVisitor.hasChanges() || elimVisitor.hasChanges();
+            } while (changed);
+        }
 
         return semanticsResult;
     }

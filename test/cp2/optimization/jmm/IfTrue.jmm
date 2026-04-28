@@ -1,0 +1,19 @@
+package cp2.optimization.jmm;
+
+class IfTrue {
+
+    public int method() {
+        boolean cond;
+        int a;
+
+        cond = true;
+        if (cond) {
+            a = 1;
+        }
+        else {
+            a = 2;
+        }
+        return 0;
+    }
+}
+
