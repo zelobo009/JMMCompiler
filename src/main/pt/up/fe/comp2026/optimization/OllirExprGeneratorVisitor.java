@@ -80,7 +80,27 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         else{
             var code = ollirTypes.nextTemp() + ollirType;
 
-            computation.append(code).append(SPACE).append(ASSIGN).append(ollirType).append(SPACE).append("invokevirtual(").append(lhs.getCode()).append(", ").append(methodname).append(")").append(ollirType).append(END_STMT);
+            var params = node.getChildren().stream().skip(1).toList();
+
+            for (var param : params){
+                var pcode = visit(param);
+
+                computation.append(pcode.getComputation());
+            }
+
+            computation.append(code).append(SPACE).append(ASSIGN).append(ollirType).append(SPACE).append("invokevirtual(").append(lhs.getCode()).append(", \"").append(methodname).append("\", ");
+
+            for (var param : params){
+                var pcode = visit(param);
+                if(params.getLast().equals(param)) {
+                    computation.append(pcode.getCode());
+                }
+                else{
+                    computation.append(pcode.getCode()).append(", ");
+                }
+            }
+
+            computation.append(")").append(ollirType).append(END_STMT);
 
             return new OllirExprResult(code,computation);
         }
