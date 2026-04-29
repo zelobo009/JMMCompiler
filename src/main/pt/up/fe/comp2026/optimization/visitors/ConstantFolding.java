@@ -49,7 +49,6 @@ public class ConstantFolding extends AJmmVisitor<Void, Boolean> {
         JmmNode resNode = null;
 
         if(left.isInstance(JmmKind.INTEGER_LITERAL)&&right.isInstance(JmmKind.INTEGER_LITERAL)) {
-            changes = true;
             var leftValue = NodeUtils.getIntegerAttribute(left, "value", "0");
             var rightValue = NodeUtils.getIntegerAttribute(right, "value", "0");
 

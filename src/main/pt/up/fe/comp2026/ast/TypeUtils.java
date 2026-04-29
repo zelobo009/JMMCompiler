@@ -133,6 +133,36 @@ public class TypeUtils {
         return JmmClassType.ofInstance(fullyQualifiedName, isImported);
     }
 
+    public static JmmType fromStringForOllir(String type) {
+        switch (type) {
+            case "int[]" -> {
+                return JmmArrayType.of(JmmPrimitiveType.INT);
+            }
+            case "int" -> {
+                return JmmPrimitiveType.INT;
+            }
+            case "void" -> {
+                return JmmPrimitiveType.VOID;
+            }
+            case "boolean[]" -> {
+                return JmmArrayType.of(JmmPrimitiveType.BOOLEAN);
+            }
+            case "boolean" -> {
+                return JmmPrimitiveType.BOOLEAN;
+            }
+        }
+
+        if (type.contains("[]")) {
+            return JmmArrayType.of(JmmClassType.ofInstance(type, false));
+        }
+
+
+
+        //TODO: CHECK IF CLASS IS IMPORTED OR NOT
+        return JmmClassType.ofInstance(type, false);
+
+    }
+
     public static JmmPrimitiveType intType() {
         return JmmPrimitiveType.INT;
     }
@@ -140,9 +170,12 @@ public class TypeUtils {
     public JmmType convertType(JmmNode typeNode) {
         assert (TYPE.check(typeNode));
 
-        System.out.println("[TODO] TypeUtils.convertType(): Implement for classes and arrays");
+        //System.out.println("[TODO] TypeUtils.convertType(): Implement for classes and arrays");
         var name = typeNode.get("name");
-        return JmmPrimitiveType.fromString(name).orElseThrow();
+
+        if (typeNode.toString().contains("isArray"))
+            name += "[]";
+        return fromStringForOllir(name);
     }
 
 

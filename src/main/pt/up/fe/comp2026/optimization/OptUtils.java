@@ -60,18 +60,23 @@ public class OptUtils {
 
     public String toOllirType(JmmType type) {
 
-        if(type.isArray()){
-            return  "." + type.asArray().itemType();
+        if(type.isArray()) {
+            JmmType itemType = type.asArray().itemType();
+            if (itemType.isPrimitive()) {
+                return ".array." + toPrimitiveOllirType((JmmPrimitiveType) itemType);
+            } else {
+                return ".array." + itemType.asClass().name().replace("[]", "");
+            }
         }
-        if(type.isClass()) {
-            return "." + type.asClass().name();
+        else {
+            if(type.isPrimitive()) {
+                return "." + toPrimitiveOllirType((JmmPrimitiveType) type);
+            }
+            else if(type.isClass()) {
+                return "." + type.asClass().name().replace("[]", "");
+            }
         }
-        if(type.isPrimitive()) {
-            return "." + toPrimitiveOllirType((JmmPrimitiveType) type);
-        }
-
         return null;
-
     }
 
     private String toPrimitiveOllirType(JmmPrimitiveType type) {
@@ -79,7 +84,7 @@ public class OptUtils {
 
         if(type == JmmPrimitiveType.BOOLEAN) return "bool";
 
-        if(type.isArray()) return "array." + toPrimitiveOllirType(type.asArray().itemType().asPrimitive());
+        if(type.isArray()) return "array";
 
         return "V";
     }
