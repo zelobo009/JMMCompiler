@@ -363,6 +363,8 @@ public class TypeUtils {
         var fqn = table.getFullyQualifiedName();
         Map<String, String> mappedClasses = new HashMap<>();
 
+        mappedClasses.put(fqn.substring(fqn.lastIndexOf(".") + 1), fqn);
+
         for (String fullyQualifiedName : imports) {
             mappedClasses.put(fullyQualifiedName.substring(fullyQualifiedName.lastIndexOf(".") + 1), fullyQualifiedName);
         }
@@ -379,6 +381,7 @@ public class TypeUtils {
 
         //System.out.println("[TODO] TypeUtils.getMethodDeclSignature(): Supporting only methods with a single parameter that is an int, needs to be expanded");
         var params = methodDecl.getChildren(PARAM).stream().map(param -> TypeUtils.fromString(param.getChildren().getFirst().get(JmmAttributes.TYPE.NAME), param.getChildren(TYPE).toString().contains("isArray"), mappedClasses, packagePath)).toList();
+
 
         // Create method signature with method name and types of parameters
         return new Signature(methodName, params);

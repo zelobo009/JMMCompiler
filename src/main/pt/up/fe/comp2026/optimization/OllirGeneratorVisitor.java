@@ -69,6 +69,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(WHILE_STMT, this::visitWhileStmt);
         addVisit(WRAP_STMT, this::visitWrapStmt);
         addVisit(IF_STMT, this::visitIfStmt);
+        addVisit(EXPRESSION_STMT, this::visitExprStmt);
 //        setDefaultVisit(this::defaultVisit);
     }
 
@@ -269,6 +270,17 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         return code.toString();
     }
 
+    private String visitExprStmt(JmmNode node, Void unused) {
+        StringBuilder code = new StringBuilder();
+
+
+        var expr = exprVisitor.visit(node.getChild(0));
+        code.append(expr.getComputation());
+        code.append(expr.getCode());
+        code.append(END_STMT);
+        return code.toString();
+    }
+
     private String visitReturn(JmmNode node, Void unused) {
 
         JmmType retType;
@@ -422,6 +434,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         return code.toString();
     }
+
 
     /**
      * Default visitor. Visits every child node and return an empty string.

@@ -31,7 +31,6 @@ public class UndeclaredVariable extends AnalysisVisitor {
     private Void visitVarRefExpr(JmmNode varRef, SymbolTable table){
 
         var varRefName = varRef.get("name");
-        System.out.println(currentMethod);
 
         if(currentMethod.getLocalVariable(varRefName).isPresent()){
             return null;
