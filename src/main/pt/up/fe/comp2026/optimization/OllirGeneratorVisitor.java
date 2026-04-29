@@ -12,6 +12,7 @@ import pt.up.fe.comp2026.ast.AccessType;
 import pt.up.fe.comp2026.ast.NodeUtils;
 import pt.up.fe.comp2026.ast.TypeUtils;
 import pt.up.fe.comp2026.jmm.ast.JmmAttributes;
+import pt.up.fe.comp2026.jmm.ast.JmmKind;
 import pt.up.fe.specs.util.utilities.StringLines;
 
 import java.util.List;
@@ -68,6 +69,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(WHILE_STMT, this::visitWhileStmt);
         addVisit(WRAP_STMT, this::visitWrapStmt);
         addVisit(IF_STMT, this::visitIfStmt);
+        addVisit(EXPRESSION_STMT, this::visitExprStmt);
 //        setDefaultVisit(this::defaultVisit);
     }
 
@@ -111,7 +113,13 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String simpleVarDecl(JmmNode varDecl, Void unused) {
-        return varDecl.get("name") + ollirTypes.toOllirType(varDecl.getObject("typeNode", JmmNode.class)) + ";";
+        var parent = varDecl.getParent();
+
+        var variable = varDecl.get("name") + ollirTypes.toOllirType(varDecl.getObject("typeNode", JmmNode.class)) + ";";
+        if (parent.isInstance(JmmKind.CLASS_DECL)) {
+            return ".field" + variable;
+        }
+        return variable;
     }
 
     private String visitParam(JmmNode varDecl, Void unused) {
@@ -262,6 +270,17 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         return code.toString();
     }
 
+    private String visitExprStmt(JmmNode node, Void unused) {
+        StringBuilder code = new StringBuilder();
+
+
+        var expr = exprVisitor.visit(node.getChild(0));
+        code.append(expr.getComputation());
+        code.append(expr.getCode());
+        code.append(END_STMT);
+        return code.toString();
+    }
+
     private String visitReturn(JmmNode node, Void unused) {
 
         JmmType retType;
@@ -372,6 +391,10 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         code.append(NL);
         code.append(NL);
 
+        for(var child : node.getChildren(VAR_DECL)) {
+            var result = visit(child);
+            code.append(result);
+        }
 
         code.append(buildConstructor());
         code.append(NL);
@@ -391,16 +414,16 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         if (constuctClass != null && !constuctClass.isEmpty()) {
             return """
-                    .construct %s().V {
+                    .construct "<init>"().V {
                         invokespecial(this."%s", "<init>").V;
                     }
-                    """.formatted(table.getClassName(), constuctClass);
+                    """.formatted(constuctClass);
         }
         return """
-                .construct %s().V {
-                    invokespecial(this, "<init>").V;
+                .construct "<init>"().V {
+                    invokespecial(this."java.lang.Object", "<init>").V;
                 }
-                """.formatted(table.getClassName());
+                """;
         }
 
     private String visitProgram(JmmNode node, Void unused) {
@@ -411,6 +434,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         return code.toString();
     }
+
 
     /**
      * Default visitor. Visits every child node and return an empty string.
