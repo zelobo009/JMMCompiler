@@ -304,11 +304,24 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         StringBuilder code = new StringBuilder();
 
         code.append(expr.getComputation());
+
+        var callerCode = expr.getCode();
+
+        if (callerCode.contains("invokevirtual") || callerCode.contains("invokestatic")) {
+            var lhsType = types.getExprType(node.getChild(0));
+            var lhsOllirType = ollirTypes.toOllirType(lhsType);
+            var tmp = ollirTypes.nextTemp() + lhsOllirType;
+            code.append(tmp).append(SPACE).append(ASSIGN)
+                    .append(lhsOllirType).append(SPACE)
+                    .append(callerCode).append(END_STMT);
+            callerCode = tmp;
+        }
+
         code.append("ret");
         code.append(retString);
         code.append(SPACE);
 
-        code.append(expr.getCode());
+        code.append(callerCode);
 
         code.append(END_STMT);
 
