@@ -73,16 +73,6 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         computation.append(lhs.getComputation());
 
         var callerCode = lhs.getCode();
-        if (callerCode.contains("invokevirtual") || callerCode.contains("invokestatic")) {
-            var lhsType = types.getExprType(node.getChild(0));
-            var lhsOllirType = ollirTypes.toOllirType(lhsType);
-            var tmp = ollirTypes.nextTemp() + lhsOllirType;
-            computation.append(tmp).append(SPACE).append(ASSIGN)
-                    .append(lhsOllirType).append(SPACE)
-                    .append(callerCode).append(END_STMT);
-            callerCode = tmp;
-        }
-
 
         var methodname = node.get("name");
 
@@ -94,13 +84,16 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         }
 
         String invoke = "invokevirtual(" + callerCode + ", \""
-                + methodname + "\"" + args + ")";
+                + methodname + "\"" + args + ")" + ollirType;
+
 
         if (ollirType.equals(".V")) {
-            return new OllirExprResult(invoke + ".V", computation);
+            return new OllirExprResult("", computation.append(invoke).append(END_STMT));
         } else {
+            var nextTemp = ollirTypes.nextTemp() + ollirType;
+            computation.append(nextTemp).append(SPACE).append(ASSIGN).append(ollirType).append(SPACE).append(invoke).append(END_STMT);
 
-            return new OllirExprResult(invoke + ollirType, computation);
+            return new OllirExprResult(nextTemp, computation);
         }
 
 

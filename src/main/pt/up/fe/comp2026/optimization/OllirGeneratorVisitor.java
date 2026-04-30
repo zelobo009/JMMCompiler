@@ -271,14 +271,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     }
 
     private String visitExprStmt(JmmNode node, Void unused) {
-        StringBuilder code = new StringBuilder();
-
-
         var expr = exprVisitor.visit(node.getChild(0));
-        code.append(expr.getComputation());
-        code.append(expr.getCode());
-        code.append(END_STMT);
-        return code.toString();
+        return expr.getComputation();
     }
 
     private String visitReturn(JmmNode node, Void unused) {
@@ -336,9 +330,12 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         boolean isPublic = NodeUtils.getBooleanAttribute(node, "isPublic", "false");
 
-        if (isPublic) {
-            code.append("public ");
+        if(!node.getChildren(VISIBILITY).isEmpty()){
+           var name = node.getChildren(VISIBILITY).getFirst().get("name");
+
+           code.append(name).append(SPACE);
         }
+
 
         if (node.getObject("isStatic", Boolean.class)) {
             code.append("static ");
@@ -364,7 +361,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
                 code.append(paramCode).append(",").append(SPACE);
             }
         }
-        var paramsCode = visit(node.getChild(1));
         code.append(")");
 
         // type
@@ -376,6 +372,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         if (!stmts.isEmpty()) {
             // rest of its children stmts
             var stmtsCode = stmts.stream().map(this::visit).collect(Collectors.joining("\n   ", "   ", ""));
+
             code.append(stmtsCode);
         }
 
