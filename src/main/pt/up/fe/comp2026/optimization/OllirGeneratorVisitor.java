@@ -376,6 +376,10 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             code.append(stmtsCode);
         }
 
+        if (retType.equals(".V")) {
+            code.append("\nret.V;\n");
+        }
+
         code.append(R_BRACKET);
         code.append(NL);
 
