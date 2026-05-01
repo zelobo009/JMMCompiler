@@ -3,6 +3,8 @@ package pt.up.fe.comp2026.analysis.passes;
 import pt.up.fe.comp.jmm.analysis.table.Signature;
 import pt.up.fe.comp.jmm.analysis.table.Symbol;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
+import pt.up.fe.comp.jmm.analysis.table.reflection.Importer;
+import pt.up.fe.comp.jmm.analysis.table.type.JmmType;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2026.analysis.AnalysisVisitor;
 import pt.up.fe.comp2026.analysis.AnalysisVisitorWithTable;
@@ -98,8 +100,8 @@ public class MethodExpr extends AnalysisVisitorWithTable {
                 addReport(newError(expr, "Method '" + methodName + "' does not exist in class " + fqn));
                 return null;
             }
-            System.out.println(methodName);
-            System.out.println("ALL METH:"+ methodsWithName);
+            //System.out.println(methodName);
+            //System.out.println("ALL METH:"+ methodsWithName);
 
             var methodsWithCorrectCount = methodsWithName.stream()
                     .filter(m -> m.parameters().size() == argTypes.size())
@@ -120,7 +122,11 @@ public class MethodExpr extends AnalysisVisitorWithTable {
                 boolean typesMatch = true;
 
                 for (int i = 0; i < argTypes.size(); i++) {
-                    if (!argTypes.get(i).equals(params.get(i).type())) {
+                    var argType = argTypes.get(i);
+                    var paramType = params.get(i).type();
+
+                    if (!types.isAssignable(paramType, argType)) {
+                        System.out.println("MISMATCH: " + argType + " " + paramType);
                         typesMatch = false;
                         break;
                     }
@@ -140,4 +146,5 @@ public class MethodExpr extends AnalysisVisitorWithTable {
 
         return null;
     }
+
 }

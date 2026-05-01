@@ -56,6 +56,9 @@ public class ReturnStmt extends AnalysisVisitor {
         var expectedType = currentMethod.returnType();
 
         if (expectedType.toString().equals("VOID")) {
+            if(retStmt.getChildren(EXPR).isEmpty()){
+                return null;
+            }
             var message = String.format("Method '%s' is void and cannot have a return statement.",
                     currentMethod.name());
             addReport(newError(retStmt, message));
