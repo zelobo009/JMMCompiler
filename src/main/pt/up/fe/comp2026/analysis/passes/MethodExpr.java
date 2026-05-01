@@ -125,7 +125,7 @@ public class MethodExpr extends AnalysisVisitorWithTable {
                     var argType = argTypes.get(i);
                     var paramType = params.get(i).type();
 
-                    if (!isAssignable(argType, paramType)) {
+                    if (!types.isAssignable(paramType, argType)) {
                         System.out.println("MISMATCH: " + argType + " " + paramType);
                         typesMatch = false;
                         break;
@@ -147,36 +147,4 @@ public class MethodExpr extends AnalysisVisitorWithTable {
         return null;
     }
 
-    private boolean isAssignable(JmmType argType, JmmType paramType) {
-        if (argType.equals(paramType)) return true;
-
-        if (argType.isPrimitive() || paramType.isPrimitive()) return false;
-
-        var argFqn = argType.asClass() != null ? argType.asClass().fullyQualifiedName() : null;
-        var paramFqn = paramType.asClass() != null ? paramType.asClass().fullyQualifiedName() : null;
-        if (argFqn == null || paramFqn == null) return false;
-
-        SymbolTable currentTable;
-        if (argFqn.equals(this.table.getFullyQualifiedName()) || argFqn.equals(this.table.getClassName())) {
-            currentTable = this.table;
-        } else {
-            var tableOpt = this.table.getImportedSymbolTable(argFqn);
-            if (tableOpt.isEmpty()) return false;
-            currentTable = tableOpt.get();
-        }
-
-        var superFqn = currentTable.getSuperFullyQualifiedName();
-
-        if (superFqn == null) superFqn = "java.lang.Object";
-
-        while (superFqn != null) {
-            if (superFqn.equals(paramFqn)) return true;
-
-            var superTableOpt = this.table.getImportedSymbolTable(superFqn);
-            if (superTableOpt.isEmpty()) return paramType.asClass().isImported();
-            superFqn = superTableOpt.get().getSuperFullyQualifiedName();
-        }
-
-        return false;
-    }
 }

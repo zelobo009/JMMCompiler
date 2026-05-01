@@ -362,6 +362,39 @@ public class TypeUtils {
         return TypeUtils.fromString(expr.get("object"), false, mappedClasses, packagePath);
     }
 
+    // In TypeUtils — renamed to match assignment convention: left = target, right = source
+    public boolean isAssignable(JmmType leftType, JmmType rightType) {
+        if (leftType.equals(rightType)) return true;
+
+        if (leftType.isPrimitive() || rightType.isPrimitive()) return false;
+
+        var rightFqn = rightType.asClass() != null ? rightType.asClass().fullyQualifiedName() : null;
+        var leftFqn = leftType.asClass() != null ? leftType.asClass().fullyQualifiedName() : null;
+        if (rightFqn == null || leftFqn == null) return false;
+
+        SymbolTable currentTable;
+        if (rightFqn.equals(table.getFullyQualifiedName()) || rightFqn.equals(table.getClassName())) {
+            currentTable = table;
+        } else {
+            var tableOpt = table.getImportedSymbolTable(rightFqn);
+            if (tableOpt.isEmpty()) return false;
+            currentTable = tableOpt.get();
+        }
+
+        var superFqn = currentTable.getSuperFullyQualifiedName();
+        if (superFqn == null) superFqn = "java.lang.Object";
+
+        while (superFqn != null) {
+            if (superFqn.equals(leftFqn)) return true;
+            var superTableOpt = table.getImportedSymbolTable(superFqn);
+            if (superTableOpt.isEmpty()) return leftType.asClass().isImported();
+            superFqn = superTableOpt.get().getSuperFullyQualifiedName();
+        }
+
+        return false;
+    }
+
+    /*
     public boolean isAssignable(JmmType leftType, JmmType rightType) {
         if (!leftType.isClass() || !rightType.isClass()) return false;
 
@@ -382,7 +415,7 @@ public class TypeUtils {
 
         return false;
     }
-
+*/
 
     public Signature getMethodDeclSignature(JmmNode methodDecl) {
         // Ensure given node is a MethodDecl
