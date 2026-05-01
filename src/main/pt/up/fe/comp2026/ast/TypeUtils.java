@@ -235,6 +235,19 @@ public class TypeUtils {
             if (method.isPresent()) {
                 return method.get().returnType();
             }
+
+            // walk super chain of the super class
+            var superFqn = table.getSuperFullyQualifiedName();
+            while (superFqn != null) {
+                var superTable = table.getImporter().getSymbolTableOf(superFqn);
+                if (superTable.isEmpty()) break;
+                var superMethod = superTable.get().getMethod(methodSig);
+                if (superMethod.isPresent()) {
+                    return superMethod.get().returnType();
+                }
+                superFqn = superTable.get().getSuperFullyQualifiedName();
+            }
+
         } else if (objectType.isClass()) {
             var fqn = objectType.asClass().fullyQualifiedName();
 
@@ -244,6 +257,24 @@ public class TypeUtils {
                 var method = importedTable.get().getMethod(methodSig);
                 if (method.isPresent()) {
                     return method.get().returnType();
+                }
+
+                // match by name only (arg types may differ due to subtyping)
+                var methodByName = importedTable.get().getMethods(methodName);
+                if (!methodByName.isEmpty()) {
+                    return methodByName.getFirst().returnType();
+                }
+
+                // walk super chain of the imported class
+                var superFqn = importedTable.get().getSuperFullyQualifiedName();
+                while (superFqn != null) {
+                    var superTable = table.getImporter().getSymbolTableOf(superFqn);
+                    if (superTable.isEmpty()) break;
+                    var superMethod = superTable.get().getMethods(methodName);
+                    if (!superMethod.isEmpty()) {
+                        return superMethod.getFirst().returnType();
+                    }
+                    superFqn = superTable.get().getSuperFullyQualifiedName();
                 }
             }
         }

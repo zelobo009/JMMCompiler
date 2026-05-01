@@ -3,6 +3,8 @@ package pt.up.fe.comp2026.analysis.passes;
 import pt.up.fe.comp.jmm.analysis.table.Signature;
 import pt.up.fe.comp.jmm.analysis.table.Symbol;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
+import pt.up.fe.comp.jmm.analysis.table.reflection.Importer;
+import pt.up.fe.comp.jmm.analysis.table.type.JmmType;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2026.analysis.AnalysisVisitor;
 import pt.up.fe.comp2026.analysis.AnalysisVisitorWithTable;
@@ -98,8 +100,8 @@ public class MethodExpr extends AnalysisVisitorWithTable {
                 addReport(newError(expr, "Method '" + methodName + "' does not exist in class " + fqn));
                 return null;
             }
-            System.out.println(methodName);
-            System.out.println("ALL METH:"+ methodsWithName);
+            //System.out.println(methodName);
+            //System.out.println("ALL METH:"+ methodsWithName);
 
             var methodsWithCorrectCount = methodsWithName.stream()
                     .filter(m -> m.parameters().size() == argTypes.size())
@@ -120,7 +122,11 @@ public class MethodExpr extends AnalysisVisitorWithTable {
                 boolean typesMatch = true;
 
                 for (int i = 0; i < argTypes.size(); i++) {
-                    if (!argTypes.get(i).equals(params.get(i).type())) {
+                    var argType = argTypes.get(i);
+                    var paramType = params.get(i).type();
+
+                    if (!isAssignable(argType, paramType)) {
+                        System.out.println("MISMATCH: " + argType + " " + paramType);
                         typesMatch = false;
                         break;
                     }
@@ -139,5 +145,38 @@ public class MethodExpr extends AnalysisVisitorWithTable {
         }
 
         return null;
+    }
+
+    private boolean isAssignable(JmmType argType, JmmType paramType) {
+        if (argType.equals(paramType)) return true;
+
+        if (argType.isPrimitive() || paramType.isPrimitive()) return false;
+
+        var argFqn = argType.asClass() != null ? argType.asClass().fullyQualifiedName() : null;
+        var paramFqn = paramType.asClass() != null ? paramType.asClass().fullyQualifiedName() : null;
+        if (argFqn == null || paramFqn == null) return false;
+
+        SymbolTable currentTable;
+        if (argFqn.equals(this.table.getFullyQualifiedName()) || argFqn.equals(this.table.getClassName())) {
+            currentTable = this.table;
+        } else {
+            var tableOpt = this.table.getImportedSymbolTable(argFqn);
+            if (tableOpt.isEmpty()) return false;
+            currentTable = tableOpt.get();
+        }
+
+        var superFqn = currentTable.getSuperFullyQualifiedName();
+
+        if (superFqn == null) superFqn = "java.lang.Object";
+
+        while (superFqn != null) {
+            if (superFqn.equals(paramFqn)) return true;
+
+            var superTableOpt = this.table.getImportedSymbolTable(superFqn);
+            if (superTableOpt.isEmpty()) return paramType.asClass().isImported();
+            superFqn = superTableOpt.get().getSuperFullyQualifiedName();
+        }
+
+        return false;
     }
 }

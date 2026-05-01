@@ -1,7 +1,10 @@
 package pt.up.fe.comp2026.optimization;
 
 import pt.up.fe.comp.jmm.analysis.table.MethodSymbol;
+import pt.up.fe.comp.jmm.analysis.table.Signature;
+import pt.up.fe.comp.jmm.analysis.table.Symbol;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
+import pt.up.fe.comp.jmm.analysis.table.reflection.Importer;
 import pt.up.fe.comp.jmm.analysis.table.type.JmmType;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmArrayType;
 import pt.up.fe.comp.jmm.analysis.table.type.impls.JmmClassType;
@@ -11,8 +14,12 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2026.ast.AccessType;
 import pt.up.fe.comp2026.ast.TypeUtils;
 import pt.up.fe.comp2026.jmm.ast.JmmAttributes;
+import pt.up.fe.comp2026.symboltable.JmmSymbolTable;
 
 import java.awt.*;
+import java.sql.SQLOutput;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.Collectors;
 
 import static pt.up.fe.comp2026.jmm.ast.JmmKind.*;
@@ -76,17 +83,47 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
 
         var methodname = node.get("name");
 
+        var importer = Importer.fromThisClassPath();
+
         StringBuilder args = new StringBuilder();
+        var arguments = new ArrayList<JmmType>();
         for (int i = 1; i < node.getNumChildren(); i++) {
             var arg = visit(node.getChild(i));
+            var argumentType = types.getExprType(node.getChild(i));
             computation.append(arg.getComputation()); // arg may need temps too
             args.append(",").append(arg.getCode());
+            arguments.add(argumentType);
         }
 
-        String invoke = "invokevirtual(" + callerCode + ", \""
-                + methodname + "\"" + args + ")" + ollirType;
 
+        // Determine the wanted method symbol
+        var methods = table.getMethods(methodname);
+        MethodSymbol wantedMethod = getWantedMethodSymbol(methods, arguments);
 
+        if (wantedMethod == null) {
+            for (var importName : table.getImports()) {
+                var importFQN = table.getImportedFullyQualifiedName(importName).orElse(importName);
+                var importedTable = importer.getSymbolTableOf(importFQN);
+                if (importedTable.isPresent()) {
+                    wantedMethod = getWantedMethodSymbol(importedTable.get().getMethods(methodname), arguments);
+                    if (wantedMethod != null) break;
+                }
+            }
+        }
+
+        if (wantedMethod == null) {
+            var allMethods = table.getMethods(methodname);
+            if (!allMethods.isEmpty()) wantedMethod = allMethods.getFirst();
+        }
+
+        String invokeKind = (wantedMethod != null && wantedMethod.isStatic())
+                ? "invokestatic" : "invokevirtual";
+
+        String caller = (wantedMethod != null && wantedMethod.isStatic())
+                ? callerCode.contains(".") ? callerCode.substring(0, callerCode.indexOf('.')) : callerCode
+                : callerCode;
+
+        String invoke = invokeKind + "(" + caller + ", \"" + methodname + "\"" + args + ")" + ollirType;
         if (ollirType.equals(".V")) {
             return new OllirExprResult("", computation.append(invoke).append(END_STMT));
         } else {
@@ -105,6 +142,24 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
 //            return new OllirExprResult(nextTemp, computation.append(ollirType).append(END_STMT));
 //        }
 
+    }
+
+    private MethodSymbol getWantedMethodSymbol(List<MethodSymbol> methods, List<JmmType> arguments) {
+
+        for (var method : methods) {
+            var params = method.parameters().stream().map(Symbol::type).toList();
+            if (params.size() == arguments.size() && params.equals(arguments)) {
+                return method;
+            }
+        }
+
+        for (var method : methods) {
+            if (method.parameters().size() == arguments.size()) {
+                return method;
+            }
+        }
+
+        return null;
     }
 
     private OllirExprResult visitLength(JmmNode node, Void unused){
