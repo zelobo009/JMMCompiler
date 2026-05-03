@@ -299,21 +299,30 @@ public class TypeUtils {
     }
 
     public boolean isAssignable(JmmType leftType, JmmType rightType) {
-        if (!leftType.isClass() || !rightType.isClass()) return false;
+        if (leftType.equals(rightType)) {
+            return true;
+        }
 
-        var leftName = leftType.asClass().fullyQualifiedName();
-        var rightName = rightType.asClass().fullyQualifiedName();
-        var cls = table.getImporter().tryClassOf(rightName).or(() -> table.getImporter().loadImplicit(rightName)); // verifies if class is imported or implicit
+        if (leftType.isPrimitive() || rightType.isPrimitive()) {
+            return false;
+        }
 
-        if (cls.isEmpty()) return false;
+        if (leftType.isClass() && rightType.isClass()) {
+            var leftName = leftType.asClass().fullyQualifiedName();
+            var rightName = rightType.asClass().fullyQualifiedName();
 
-        Class<?> current = cls.get();
-        // checks the inheritance of the subclass (leftSide)
-        while (current != null) {
-            if (current.getCanonicalName().equals(leftName))
-                return true; // checks name, importer loads implicit without full name
-            current = current.getSuperclass();
+            if (leftName.equals(rightName)) return true;
 
+            var cls = table.getImporter().tryClassOf(rightName)
+                    .or(() -> table.getImporter().loadImplicit(rightName));
+
+            if (cls.isEmpty()) return false;
+
+            Class<?> current = cls.get();
+            while (current != null) {
+                if (current.getCanonicalName().equals(leftName)) return true;
+                current = current.getSuperclass();
+            }
         }
 
         return false;
@@ -344,10 +353,8 @@ public class TypeUtils {
             packagePath = "";
         }
 
-        //System.out.println("[TODO] TypeUtils.getMethodDeclSignature(): Supporting only methods with a single parameter that is an int, needs to be expanded");
         var params = methodDecl.getChildren(PARAM).stream().map(param -> TypeUtils.fromString(param.getChildren().getFirst().get(JmmAttributes.TYPE.NAME), param.getChildren(TYPE).toString().contains("isArray"), mappedClasses, packagePath)).toList();
 
-        // Create method signature with method name and types of parameters
         return new Signature(methodName, params);
     }
 
@@ -365,6 +372,28 @@ public class TypeUtils {
             default ->
                     throw new RuntimeException("Unknown operator '" + operator + "' of expression '" + binaryExpr + "'");
         };
+    }
+
+    public JmmType getJmmType(JmmNode typeNode) {
+        SpecsCheck.checkArgument(TYPE.check(typeNode), () -> "Expected node of kind TYPE, got " + typeNode.getKind());
+
+        String typeName = typeNode.get("name");
+
+        boolean isArray = typeNode.getOptional("isArray").map(Boolean::parseBoolean).orElse(false)
+                || typeName.contains("[]");
+
+        typeName = typeName.replace("[]", "");
+
+        var fqn = table.getFullyQualifiedName();
+        String packagePath = fqn.contains(".") ? fqn.substring(0, fqn.lastIndexOf(".")) : "";
+
+        Map<String, String> mappedClasses = new HashMap<>();
+        for (String imp : table.getImports()) {
+            mappedClasses.put(imp.substring(imp.lastIndexOf(".") + 1), imp);
+        }
+        mappedClasses.put(table.getClassName(), table.getFullyQualifiedName());
+
+        return fromString(typeName, isArray, mappedClasses, packagePath);
     }
 
     public JmmType getVarExprType(JmmNode varRefExpr) {
