@@ -52,7 +52,7 @@ public class AssignmentsSemanticAnalysisTest extends pt.up.fe.comp.test.env.JmmT
     @Test
     public void assignObjToParentClass() {
         setDescription("Test assignment of objects to a reference of type of a parent class");
-        //semantics("AssignObjToParentClassFail.jmm", true);
+        semantics("AssignObjToParentClassFail.jmm", true);
         semantics("AssignObjToParentClassOk.jmm", false);
     }
 

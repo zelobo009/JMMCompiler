@@ -235,6 +235,19 @@ public class TypeUtils {
             if (method.isPresent()) {
                 return method.get().returnType();
             }
+
+            // walk super chain of the super class
+            var superFqn = table.getSuperFullyQualifiedName();
+            while (superFqn != null) {
+                var superTable = table.getImporter().getSymbolTableOf(superFqn);
+                if (superTable.isEmpty()) break;
+                var superMethod = superTable.get().getMethod(methodSig);
+                if (superMethod.isPresent()) {
+                    return superMethod.get().returnType();
+                }
+                superFqn = superTable.get().getSuperFullyQualifiedName();
+            }
+
         } else if (objectType.isClass()) {
             var fqn = objectType.asClass().fullyQualifiedName();
 
@@ -244,6 +257,24 @@ public class TypeUtils {
                 var method = importedTable.get().getMethod(methodSig);
                 if (method.isPresent()) {
                     return method.get().returnType();
+                }
+
+                // match by name only (arg types may differ due to subtyping)
+                var methodByName = importedTable.get().getMethods(methodName);
+                if (!methodByName.isEmpty()) {
+                    return methodByName.getFirst().returnType();
+                }
+
+                // walk super chain of the imported class
+                var superFqn = importedTable.get().getSuperFullyQualifiedName();
+                while (superFqn != null) {
+                    var superTable = table.getImporter().getSymbolTableOf(superFqn);
+                    if (superTable.isEmpty()) break;
+                    var superMethod = superTable.get().getMethods(methodName);
+                    if (!superMethod.isEmpty()) {
+                        return superMethod.getFirst().returnType();
+                    }
+                    superFqn = superTable.get().getSuperFullyQualifiedName();
                 }
             }
         }
@@ -331,6 +362,39 @@ public class TypeUtils {
         return TypeUtils.fromString(expr.get("object"), false, mappedClasses, packagePath);
     }
 
+    // In TypeUtils — renamed to match assignment convention: left = target, right = source
+    public boolean isAssignable(JmmType leftType, JmmType rightType) {
+        if (leftType.equals(rightType)) return true;
+
+        if (leftType.isPrimitive() || rightType.isPrimitive()) return false;
+
+        var rightFqn = rightType.asClass() != null ? rightType.asClass().fullyQualifiedName() : null;
+        var leftFqn = leftType.asClass() != null ? leftType.asClass().fullyQualifiedName() : null;
+        if (rightFqn == null || leftFqn == null) return false;
+
+        SymbolTable currentTable;
+        if (rightFqn.equals(table.getFullyQualifiedName()) || rightFqn.equals(table.getClassName())) {
+            currentTable = table;
+        } else {
+            var tableOpt = table.getImportedSymbolTable(rightFqn);
+            if (tableOpt.isEmpty()) return false;
+            currentTable = tableOpt.get();
+        }
+
+        var superFqn = currentTable.getSuperFullyQualifiedName();
+        if (superFqn == null) superFqn = "java.lang.Object";
+
+        while (superFqn != null) {
+            if (superFqn.equals(leftFqn)) return true;
+            var superTableOpt = table.getImportedSymbolTable(superFqn);
+            if (superTableOpt.isEmpty()) return leftType.asClass().isImported();
+            superFqn = superTableOpt.get().getSuperFullyQualifiedName();
+        }
+
+        return false;
+    }
+
+    /*
     public boolean isAssignable(JmmType leftType, JmmType rightType) {
         if (!leftType.isClass() || !rightType.isClass()) return false;
 
@@ -351,7 +415,7 @@ public class TypeUtils {
 
         return false;
     }
-
+*/
 
     public Signature getMethodDeclSignature(JmmNode methodDecl) {
         // Ensure given node is a MethodDecl
