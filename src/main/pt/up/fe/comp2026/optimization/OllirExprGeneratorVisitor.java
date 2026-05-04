@@ -217,9 +217,12 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         StringBuilder computation = new StringBuilder();
         computation.append(lCode.getComputation());
 
-        code.append("new(array, ").append(lCode.getCode()).append(").array").append(ollirType);
+        String var = ollirTypes.nextTemp() + ".array" + ollirType;
 
-        return new OllirExprResult(code.toString(),computation);
+        computation.append(var).append(SPACE).append(ASSIGN).append(".array").append(ollirType).append(SPACE)
+                .append("new(array, ").append(lCode.getCode()).append(").array").append(ollirType).append(END_STMT);
+
+        return new OllirExprResult(var,computation);
     }
 
     private OllirExprResult visitWrapExpr(JmmNode node, Void unused){
