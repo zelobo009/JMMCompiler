@@ -103,6 +103,7 @@ public class ConstantPropagation extends AJmmVisitor<Void, Boolean> {
         var snapshot = new HashMap<>(variablesMap);
 
         visit(ifStmt.getChildren(JmmKind.STMT).getFirst(), null);
+        var afterIf = new HashMap<>(variablesMap);
 
         // Visit else-branch (if present) with a fresh copy of the snapshot
         if (ifStmt.getNumChildren() > 2) {

@@ -231,10 +231,9 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         JmmType thisType = types.getVarExprType(node);
         String typeString = "";
 
-        if(thisType.isArray()){
-            typeString = ".array" +ollirTypes.toOllirType(thisType.asArray().itemType());
-        }
-        else {
+        if (thisType.isArray()) {
+            typeString = ".array" + ollirTypes.toOllirType(thisType.asArray().itemType());
+        } else {
             typeString = ollirTypes.toOllirType(thisType);
         }
         var varCode = ollirTypes.sanitizeId(varName) + typeString;
@@ -243,9 +242,17 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         var code = new StringBuilder();
 
 
-        if(!(currentMethod.getLocalVariable(varName).isPresent() || currentMethod.getParameter(varName).isPresent() )){
-            code.append(rhs.getComputation());
-            code.append("putfield(this, ").append(varCode).append(", ").append(rhs.getCode()).append(")").append(".V").append(END_STMT);
+        if (!(currentMethod.getLocalVariable(varName).isPresent() || currentMethod.getParameter(varName).isPresent())) {
+            String rhsCode = rhs.getCode();
+
+            if (rhsCode.startsWith("new(")) {
+                var tmp = ollirTypes.nextTemp() + typeString;
+                code.append(tmp).append(SPACE).append(ASSIGN).append(typeString).append(SPACE)
+                        .append(rhsCode).append(END_STMT);
+                rhsCode = tmp;
+            }
+
+            code.append("putfield(this, ").append(varCode).append(", ").append(rhsCode).append(")").append(".V").append(END_STMT);
         }
 
         else {
