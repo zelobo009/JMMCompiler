@@ -87,6 +87,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         var cond = exprVisitor.visit(ifStmt.getChild(0));
 
+        code.append(cond.getComputation());
         code.append("if (").append(cond.getCode()).append(") goto ").append(trueLabel).append(END_STMT);
         if(ifStmt.getChildren(STMT).size() > 1) {
             code.append(visit(ifStmt.getChild(2)));

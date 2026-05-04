@@ -106,13 +106,27 @@ public class ConstantPropagation extends AJmmVisitor<Void, Boolean> {
         var afterIf = new HashMap<>(variablesMap);
 
         // Visit else-branch (if present) with a fresh copy of the snapshot
+        HashMap<String, JmmNode> afterElse = null;
         if (ifStmt.getNumChildren() > 2) {
             variablesMap = new HashMap<>(snapshot);
             visit(ifStmt.getChildren(JmmKind.STMT).getLast(), null);
+            afterElse = variablesMap;
         }
 
         // Restore pre-if state — discard everything assigned inside branches
         variablesMap = snapshot;
+
+        var toRemove = new java.util.HashSet<String>();
+        for (var key : variablesMap.keySet()) {
+            if (!afterIf.containsKey(key) || !afterIf.get(key).equals(snapshot.get(key)))
+                toRemove.add(key);
+            else if (afterElse != null)
+            {
+                if (!afterElse.containsKey(key) || !afterElse.get(key).equals(snapshot.get(key)))
+                    toRemove.add(key);
+            }
+        }
+        toRemove.forEach(variablesMap::remove);
 
         return changes;
     }
@@ -163,11 +177,9 @@ public class ConstantPropagation extends AJmmVisitor<Void, Boolean> {
 
     private Boolean visitWrapStmt(JmmNode wrapStmt, Void unused) {
 
-        var snapshot = new HashMap<>(variablesMap);
         for (var child : wrapStmt.getChildren()) {
             visit(child, null);
         }
-        variablesMap = snapshot;
 
         return changes;
     }

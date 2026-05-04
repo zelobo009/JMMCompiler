@@ -42,6 +42,11 @@ public class ConstantFolding extends AJmmVisitor<Void, Boolean> {
     }
 
     private Boolean visitBinExpr(JmmNode expr, Void unused) {
+
+        for (var child : expr.getChildren()) {
+            visit(child, unused);
+        }
+
         var left = expr.getChildren(EXPR).getFirst();
         var right = expr.getChildren(EXPR).getLast();
         var op = expr.get("op");
@@ -97,8 +102,8 @@ public class ConstantFolding extends AJmmVisitor<Void, Boolean> {
             resNode.put("value", Boolean.toString(res));
         }
 
-
         if (resNode != null) {
+            System.out.println("Found a fold, with node: " + resNode);
             expr.replace(resNode);
             changes = true;
         }
