@@ -13,6 +13,7 @@ public class BranchElimination extends AJmmVisitor<Void, Boolean> {
         addVisit(JmmKind.WHILE_STMT, this::visitWhileStmt);
         addVisit(JmmKind.IF_STMT, this::visitIfStmt);
         addVisit(JmmKind.DO_STMT, this::visitDoStmt);
+        addVisit(JmmKind.RETURN_STMT, this::visitReturnStmt);
         setDefaultVisit(this::defaultVisit);
     }
 
@@ -24,6 +25,26 @@ public class BranchElimination extends AJmmVisitor<Void, Boolean> {
         for (var child : node.getChildren()) {
             visit(child, null);
         }
+        return changes;
+    }
+
+    private Boolean visitReturnStmt(JmmNode node, Void unused) {
+        JmmNode parent = node.getParent();
+        if (parent == null) {
+            return changes;
+        }
+
+        int index = node.getIndexOfSelf();
+        var siblings = parent.getChildren();
+
+        // All nodes appearing after the return statement in this block are unreachable
+        if (index < siblings.size() - 1) {
+            for (int i = siblings.size() - 1; i > index; i--) {
+                siblings.get(i).delete();
+            }
+            changes = true;
+        }
+
         return changes;
     }
 
