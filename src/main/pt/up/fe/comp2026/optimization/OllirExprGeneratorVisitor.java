@@ -118,15 +118,6 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         computation.append(lCode.getComputation());
 
         var callerCode = lCode.getCode();
-        if (callerCode.contains("invokevirtual") || callerCode.contains("invokestatic")) {
-            var lhsType = types.getExprType(node.getChild(0));
-            var lhsOllirType = ollirTypes.toOllirType(lhsType);
-            var tmp = ollirTypes.nextTemp() + lhsOllirType;
-            computation.append(tmp).append(SPACE).append(ASSIGN)
-                    .append(lhsOllirType).append(SPACE)
-                    .append(callerCode).append(END_STMT);
-            callerCode = tmp;
-        }
 
 
         computation.append(code).append(SPACE).append(ASSIGN).append(".i32").append(SPACE)

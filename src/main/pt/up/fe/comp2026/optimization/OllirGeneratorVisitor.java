@@ -140,6 +140,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         String exit = "while_exit";
         String body = "while_body";
 
+
         var code = new StringBuilder();
 
         var cond = exprVisitor.visit(whileStmt.getChild(0));
@@ -301,15 +302,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         var callerCode = expr.getCode();
 
-        if (callerCode.contains("invokevirtual") || callerCode.contains("invokestatic")) {
-            var lhsType = types.getExprType(node.getChild(0));
-            var lhsOllirType = ollirTypes.toOllirType(lhsType);
-            var tmp = ollirTypes.nextTemp() + lhsOllirType;
-            code.append(tmp).append(SPACE).append(ASSIGN)
-                    .append(lhsOllirType).append(SPACE)
-                    .append(callerCode).append(END_STMT);
-            callerCode = tmp;
-        }
 
         code.append("ret");
         code.append(retString);
