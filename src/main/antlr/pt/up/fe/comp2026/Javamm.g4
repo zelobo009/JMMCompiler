@@ -52,13 +52,12 @@ packageDecl
 classDecl
     : CLASS name=ID (EXTENDS extending = ID)?
         '{'
-            varDecl*
-            methodDecl*
+            (varDecl | methodDecl)*
         '}'
     ;
 
 varDecl
-    : typeNode = type name=ID ';'
+    : typeNode = type name=ID ('=' expr)? ';'
     ;
 
 param

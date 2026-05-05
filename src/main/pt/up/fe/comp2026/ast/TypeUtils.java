@@ -170,7 +170,7 @@ public class TypeUtils {
     public JmmType convertType(JmmNode typeNode) {
         assert (TYPE.check(typeNode));
 
-        //System.out.println("[TODO] TypeUtils.convertType(): Implement for classes and arrays");
+        System.out.println("[TODO] TypeUtils.convertType(): Implement for classes and arrays");
         var name = typeNode.get("name");
 
         if (typeNode.toString().contains("isArray"))
@@ -394,7 +394,7 @@ public class TypeUtils {
         return false;
     }
 
-    /*
+/*
     public boolean isAssignable(JmmType leftType, JmmType rightType) {
         if (!leftType.isClass() || !rightType.isClass()) return false;
 
@@ -446,7 +446,6 @@ public class TypeUtils {
         //System.out.println("[TODO] TypeUtils.getMethodDeclSignature(): Supporting only methods with a single parameter that is an int, needs to be expanded");
         var params = methodDecl.getChildren(PARAM).stream().map(param -> TypeUtils.fromString(param.getChildren().getFirst().get(JmmAttributes.TYPE.NAME), param.getChildren(TYPE).toString().contains("isArray"), mappedClasses, packagePath)).toList();
 
-
         // Create method signature with method name and types of parameters
         return new Signature(methodName, params);
     }
@@ -465,6 +464,28 @@ public class TypeUtils {
             default ->
                     throw new RuntimeException("Unknown operator '" + operator + "' of expression '" + binaryExpr + "'");
         };
+    }
+
+    public JmmType getJmmType(JmmNode typeNode) {
+        SpecsCheck.checkArgument(TYPE.check(typeNode), () -> "Expected node of kind TYPE, got " + typeNode.getKind());
+
+        String typeName = typeNode.get("name");
+
+        boolean isArray = typeNode.getOptional("isArray").map(Boolean::parseBoolean).orElse(false)
+                || typeName.contains("[]");
+
+        typeName = typeName.replace("[]", "");
+
+        var fqn = table.getFullyQualifiedName();
+        String packagePath = fqn.contains(".") ? fqn.substring(0, fqn.lastIndexOf(".")) : "";
+
+        Map<String, String> mappedClasses = new HashMap<>();
+        for (String imp : table.getImports()) {
+            mappedClasses.put(imp.substring(imp.lastIndexOf(".") + 1), imp);
+        }
+        mappedClasses.put(table.getClassName(), table.getFullyQualifiedName());
+
+        return fromString(typeName, isArray, mappedClasses, packagePath);
     }
 
     public JmmType getVarExprType(JmmNode varRefExpr) {
