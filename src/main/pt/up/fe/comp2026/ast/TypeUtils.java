@@ -201,6 +201,7 @@ public class TypeUtils {
             case NEW_ARRAY_EXPR, NEW_ARRAY_INIT_EXPR -> getNewArrayType(expr);
             case FIELD_ACC_EXPR -> getFieldAccType(expr);
             case METHOD_EXPR -> getMethodExprType(expr);
+            case IMPLICIT_THIS_EXPR -> getImplicitThisExprType(expr);
             case ARRAY_EXPR -> getExprType(expr.getChildren(EXPR).getFirst()).asArray().itemType();
 //            case UNARY_MINUS_EXPR -> {
 //                var inner = getExprType(expr.getChildren().getFirst());
@@ -212,6 +213,35 @@ public class TypeUtils {
 //            }
             default -> getExprType(expr.getChildren(EXPR).getFirst());
         };
+    }
+
+    public JmmType getImplicitThisExprType(JmmNode methodCall) {
+        var methodName = methodCall.get("name");
+
+        var argList = methodCall.getChildren(EXPR);
+
+        var params = argList.stream().map(this::getExprType).toList();
+
+        var methodSig = new Signature(methodName, params);
+
+        var method = table.getMethod(methodSig);
+        if (method.isPresent()) {
+            return method.get().returnType();
+        }
+
+        // walk super chain of the super class
+        var superFqn = table.getSuperFullyQualifiedName();
+        while (superFqn != null) {
+            var superTable = table.getImporter().getSymbolTableOf(superFqn);
+            if (superTable.isEmpty()) break;
+            var superMethod = superTable.get().getMethod(methodSig);
+            if (superMethod.isPresent()) {
+                return superMethod.get().returnType();
+            }
+            superFqn = superTable.get().getSuperFullyQualifiedName();
+        }
+
+        return null;
     }
 
     public JmmType getMethodExprType(JmmNode methodCall) {

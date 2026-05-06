@@ -105,6 +105,7 @@ stmt
 expr
     : expr '.' name=ID #FieldAccExpr //
     | expr '.' name=ID '(' (expr (',' expr)*)? ')' #MethodExpr //
+    | name=ID '(' (expr (',' expr)*)? ')' #ImplicitThisExpr //
     | expr '[' expr ']' #ArrayExpr //
     | expr '.length' #LengthExpr //
     | op='-' expr #UnaryExpr
@@ -127,7 +128,7 @@ expr
     | expr op= '||' expr #BinaryExpr //
     | 'new' typeNode = type '[' expr ']' #NewArrayExpr //
     | 'new' typeNode = type '['']' '{' ( expr ( ',' expr)*)? '}' #NewArrayInitExpr
-    | 'new' object = ID '(' ')' #NewObjectExpr //
+    | 'new' object = ID '(' (expr (',' expr)*)? ')' #NewObjectExpr //
     | '(' expr ')' #WrapExpr
     | value=INTEGER #IntegerLiteral //
     | value=FLOAT_LIT #FloatLiteral

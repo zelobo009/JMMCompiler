@@ -40,7 +40,9 @@ public class JmmAnalysisImpl implements JmmAnalysis {
                 new ArrayInitExpr(),
                 new ArrayExpr(),
                 new LengthExpr(),
-                new VarDeclarationExpr()
+                new VarDeclarationExpr(),
+                new ImplicitThisExpr(table),
+                new NewObjectExpr(table)
         );
     }
 
