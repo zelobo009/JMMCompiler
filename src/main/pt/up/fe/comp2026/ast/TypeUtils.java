@@ -377,7 +377,10 @@ public class TypeUtils {
             currentTable = table;
         } else {
             var tableOpt = table.getImportedSymbolTable(rightFqn);
-            if (tableOpt.isEmpty()) return false;
+            if (tableOpt.isEmpty()) {
+                tableOpt = table.getImplicitImport(rightFqn);
+                if (tableOpt.isEmpty()) return false;
+            }
             currentTable = tableOpt.get();
         }
 

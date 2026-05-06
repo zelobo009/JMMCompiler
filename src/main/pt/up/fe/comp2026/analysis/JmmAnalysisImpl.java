@@ -39,7 +39,8 @@ public class JmmAnalysisImpl implements JmmAnalysis {
                 new DoStmt(),
                 new ArrayInitExpr(),
                 new ArrayExpr(),
-                new LengthExpr()
+                new LengthExpr(),
+                new VarDeclarationExpr()
         );
     }
 

@@ -253,6 +253,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
                 rhsCode = tmp;
             }
 
+            code.append(rhs.getComputation());
+
             code.append("putfield(this, ").append(varCode).append(", ").append(rhsCode).append(")").append(".V").append(END_STMT);
         }
 
@@ -410,7 +412,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             code.append(result);
         }
 
-        code.append(buildConstructor());
+        code.append(buildConstructor(node));
         code.append(NL);
 
         for (var child : node.getChildren(METHOD_DECL)) {
@@ -423,21 +425,32 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         return code.toString();
     }
 
-    private String buildConstructor() {
-        var constuctClass = table.getSuper();
+    private String buildConstructor(JmmNode classNode) {
+        var superClass = table.getSuper();
+        var superRef = (superClass != null && !superClass.isEmpty()) ? superClass : "java.lang.Object";
 
-        if (constuctClass != null && !constuctClass.isEmpty()) {
-            return """
-                    .construct "<init>"().V {
-                        invokespecial(this."%s", "<init>").V;
-                    }
-                    """.formatted(constuctClass);
+        StringBuilder body = new StringBuilder();
+        body.append("invokespecial(this.\"").append(superRef).append("\", \"<init>\").V;\n");
+
+        // Emit putfield for every field that has an initializer
+        for (var varDecl : classNode.getChildren(VAR_DECL)) {
+            if (varDecl.getNumChildren() < 2) continue;
+
+            var initExpr = varDecl.getChild(1);
+            var initResult = exprVisitor.visit(initExpr);
+
+            var fieldName = ollirTypes.sanitizeId(varDecl.get("name"));
+            var fieldType = ollirTypes.toOllirType(varDecl.getObject("typeNode", JmmNode.class));
+
+            body.append(initResult.getComputation());
+            body.append("putfield(this, ")
+                    .append(fieldName).append(fieldType)
+                    .append(", ")
+                    .append(initResult.getCode())
+                    .append(").V;\n");
         }
-        return """
-                .construct "<init>"().V {
-                    invokespecial(this."java.lang.Object", "<init>").V;
-                }
-                """;
+
+        return ".construct \"<init>\"().V {\n" + body + "}\n";
         }
 
     private String visitProgram(JmmNode node, Void unused) {

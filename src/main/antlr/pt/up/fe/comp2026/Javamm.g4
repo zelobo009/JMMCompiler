@@ -114,9 +114,9 @@ expr
     | '!' expr #NegationExpr
     | expr op= '*' expr #BinaryExpr //
     | expr op= '/' expr #BinaryExpr //
+    | expr op= '%' expr #BinaryExpr //
     | expr op= '+' expr #BinaryExpr //
     | expr op= '-' expr #BinaryExpr //
-    | expr op= '%' expr #BinaryExpr //
     | expr op= '<' expr #BinaryExpr //
     | expr op= '>' expr #BinaryExpr //
     | expr op= '>=' expr #BinaryExpr //
