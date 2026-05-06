@@ -11,6 +11,7 @@ import pt.up.fe.comp2026.ast.NodeUtils;
 import pt.up.fe.comp2026.ast.TypeUtils;
 import pt.up.fe.comp2026.jmm.ast.JmmAttributes;
 import pt.up.fe.comp2026.jmm.ast.JmmKind;
+import pt.up.fe.comp2026.symboltable.JmmSymbolTable;
 
 public class AssignmentStmt extends AnalysisVisitor {
 

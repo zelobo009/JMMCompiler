@@ -52,13 +52,12 @@ packageDecl
 classDecl
     : CLASS name=ID (EXTENDS extending = ID)?
         '{'
-            varDecl*
-            methodDecl*
+            (varDecl | methodDecl)*
         '}'
     ;
 
 varDecl
-    : typeNode = type name=ID ';'
+    : typeNode = type name=ID ('=' expr)? ';'
     ;
 
 param
@@ -106,6 +105,7 @@ stmt
 expr
     : expr '.' name=ID #FieldAccExpr //
     | expr '.' name=ID '(' (expr (',' expr)*)? ')' #MethodExpr //
+    | name=ID '(' (expr (',' expr)*)? ')' #ImplicitThisExpr //
     | expr '[' expr ']' #ArrayExpr //
     | expr '.length' #LengthExpr //
     | op='-' expr #UnaryExpr
@@ -115,9 +115,9 @@ expr
     | '!' expr #NegationExpr
     | expr op= '*' expr #BinaryExpr //
     | expr op= '/' expr #BinaryExpr //
+    | expr op= '%' expr #BinaryExpr //
     | expr op= '+' expr #BinaryExpr //
     | expr op= '-' expr #BinaryExpr //
-    | expr op= '%' expr #BinaryExpr //
     | expr op= '<' expr #BinaryExpr //
     | expr op= '>' expr #BinaryExpr //
     | expr op= '>=' expr #BinaryExpr //
@@ -128,7 +128,7 @@ expr
     | expr op= '||' expr #BinaryExpr //
     | 'new' typeNode = type '[' expr ']' #NewArrayExpr //
     | 'new' typeNode = type '['']' '{' ( expr ( ',' expr)*)? '}' #NewArrayInitExpr
-    | 'new' object = ID '(' ')' #NewObjectExpr //
+    | 'new' object = ID '(' (expr (',' expr)*)? ')' #NewObjectExpr //
     | '(' expr ')' #WrapExpr
     | value=INTEGER #IntegerLiteral //
     | value=FLOAT_LIT #FloatLiteral

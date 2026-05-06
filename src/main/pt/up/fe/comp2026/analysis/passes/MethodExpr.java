@@ -109,7 +109,7 @@ public class MethodExpr extends AnalysisVisitorWithTable {
 
             if (methodsWithCorrectCount.isEmpty()) {
                 int expected = methodsWithName.getFirst().parameters().size();
-                System.out.println("FAILED");
+                //System.out.println("FAILED");
                 addReport(newError(expr, String.format(
                         "Method '%s' in class %s expects %d arguments, but %d were provided.",
                         methodName, fqn, expected, argTypes.size())));

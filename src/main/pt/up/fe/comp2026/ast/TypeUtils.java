@@ -170,7 +170,7 @@ public class TypeUtils {
     public JmmType convertType(JmmNode typeNode) {
         assert (TYPE.check(typeNode));
 
-        //System.out.println("[TODO] TypeUtils.convertType(): Implement for classes and arrays");
+        System.out.println("[TODO] TypeUtils.convertType(): Implement for classes and arrays");
         var name = typeNode.get("name");
 
         if (typeNode.toString().contains("isArray"))
@@ -201,6 +201,7 @@ public class TypeUtils {
             case NEW_ARRAY_EXPR, NEW_ARRAY_INIT_EXPR -> getNewArrayType(expr);
             case FIELD_ACC_EXPR -> getFieldAccType(expr);
             case METHOD_EXPR -> getMethodExprType(expr);
+            case IMPLICIT_THIS_EXPR -> getImplicitThisExprType(expr);
             case ARRAY_EXPR -> getExprType(expr.getChildren(EXPR).getFirst()).asArray().itemType();
 //            case UNARY_MINUS_EXPR -> {
 //                var inner = getExprType(expr.getChildren().getFirst());
@@ -212,6 +213,35 @@ public class TypeUtils {
 //            }
             default -> getExprType(expr.getChildren(EXPR).getFirst());
         };
+    }
+
+    public JmmType getImplicitThisExprType(JmmNode methodCall) {
+        var methodName = methodCall.get("name");
+
+        var argList = methodCall.getChildren(EXPR);
+
+        var params = argList.stream().map(this::getExprType).toList();
+
+        var methodSig = new Signature(methodName, params);
+
+        var method = table.getMethod(methodSig);
+        if (method.isPresent()) {
+            return method.get().returnType();
+        }
+
+        // walk super chain of the super class
+        var superFqn = table.getSuperFullyQualifiedName();
+        while (superFqn != null) {
+            var superTable = table.getImporter().getSymbolTableOf(superFqn);
+            if (superTable.isEmpty()) break;
+            var superMethod = superTable.get().getMethod(methodSig);
+            if (superMethod.isPresent()) {
+                return superMethod.get().returnType();
+            }
+            superFqn = superTable.get().getSuperFullyQualifiedName();
+        }
+
+        return null;
     }
 
     public JmmType getMethodExprType(JmmNode methodCall) {
@@ -377,7 +407,10 @@ public class TypeUtils {
             currentTable = table;
         } else {
             var tableOpt = table.getImportedSymbolTable(rightFqn);
-            if (tableOpt.isEmpty()) return false;
+            if (tableOpt.isEmpty()) {
+                tableOpt = table.getImplicitImport(rightFqn);
+                if (tableOpt.isEmpty()) return false;
+            }
             currentTable = tableOpt.get();
         }
 
@@ -394,7 +427,7 @@ public class TypeUtils {
         return false;
     }
 
-    /*
+/*
     public boolean isAssignable(JmmType leftType, JmmType rightType) {
         if (!leftType.isClass() || !rightType.isClass()) return false;
 
@@ -446,7 +479,6 @@ public class TypeUtils {
         //System.out.println("[TODO] TypeUtils.getMethodDeclSignature(): Supporting only methods with a single parameter that is an int, needs to be expanded");
         var params = methodDecl.getChildren(PARAM).stream().map(param -> TypeUtils.fromString(param.getChildren().getFirst().get(JmmAttributes.TYPE.NAME), param.getChildren(TYPE).toString().contains("isArray"), mappedClasses, packagePath)).toList();
 
-
         // Create method signature with method name and types of parameters
         return new Signature(methodName, params);
     }
@@ -465,6 +497,28 @@ public class TypeUtils {
             default ->
                     throw new RuntimeException("Unknown operator '" + operator + "' of expression '" + binaryExpr + "'");
         };
+    }
+
+    public JmmType getJmmType(JmmNode typeNode) {
+        SpecsCheck.checkArgument(TYPE.check(typeNode), () -> "Expected node of kind TYPE, got " + typeNode.getKind());
+
+        String typeName = typeNode.get("name");
+
+        boolean isArray = typeNode.getOptional("isArray").map(Boolean::parseBoolean).orElse(false)
+                || typeName.contains("[]");
+
+        typeName = typeName.replace("[]", "");
+
+        var fqn = table.getFullyQualifiedName();
+        String packagePath = fqn.contains(".") ? fqn.substring(0, fqn.lastIndexOf(".")) : "";
+
+        Map<String, String> mappedClasses = new HashMap<>();
+        for (String imp : table.getImports()) {
+            mappedClasses.put(imp.substring(imp.lastIndexOf(".") + 1), imp);
+        }
+        mappedClasses.put(table.getClassName(), table.getFullyQualifiedName());
+
+        return fromString(typeName, isArray, mappedClasses, packagePath);
     }
 
     public JmmType getVarExprType(JmmNode varRefExpr) {

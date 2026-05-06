@@ -87,6 +87,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         var cond = exprVisitor.visit(ifStmt.getChild(0));
 
+        code.append(cond.getComputation());
         code.append("if (").append(cond.getCode()).append(") goto ").append(trueLabel).append(END_STMT);
         if(ifStmt.getChildren(STMT).size() > 1) {
             code.append(visit(ifStmt.getChild(2)));
@@ -139,6 +140,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         String begin = "while_begin";
         String exit = "while_exit";
         String body = "while_body";
+
 
         var code = new StringBuilder();
 
@@ -230,10 +232,9 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         JmmType thisType = types.getVarExprType(node);
         String typeString = "";
 
-        if(thisType.isArray()){
-            typeString = ".array" +ollirTypes.toOllirType(thisType.asArray().itemType());
-        }
-        else {
+        if (thisType.isArray()) {
+            typeString = ".array" + ollirTypes.toOllirType(thisType.asArray().itemType());
+        } else {
             typeString = ollirTypes.toOllirType(thisType);
         }
         var varCode = ollirTypes.sanitizeId(varName) + typeString;
@@ -242,9 +243,19 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         var code = new StringBuilder();
 
 
-        if(!(currentMethod.getLocalVariable(varName).isPresent() || currentMethod.getParameter(varName).isPresent() )){
+        if (!(currentMethod.getLocalVariable(varName).isPresent() || currentMethod.getParameter(varName).isPresent())) {
+            String rhsCode = rhs.getCode();
+
+            if (rhsCode.startsWith("new(")) {
+                var tmp = ollirTypes.nextTemp() + typeString;
+                code.append(tmp).append(SPACE).append(ASSIGN).append(typeString).append(SPACE)
+                        .append(rhsCode).append(END_STMT);
+                rhsCode = tmp;
+            }
+
             code.append(rhs.getComputation());
-            code.append("putfield(this, ").append(varCode).append(", ").append(rhs.getCode()).append(")").append(".V").append(END_STMT);
+
+            code.append("putfield(this, ").append(varCode).append(", ").append(rhsCode).append(")").append(".V").append(END_STMT);
         }
 
         else {
@@ -301,15 +312,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         var callerCode = expr.getCode();
 
-        if (callerCode.contains("invokevirtual") || callerCode.contains("invokestatic")) {
-            var lhsType = types.getExprType(node.getChild(0));
-            var lhsOllirType = ollirTypes.toOllirType(lhsType);
-            var tmp = ollirTypes.nextTemp() + lhsOllirType;
-            code.append(tmp).append(SPACE).append(ASSIGN)
-                    .append(lhsOllirType).append(SPACE)
-                    .append(callerCode).append(END_STMT);
-            callerCode = tmp;
-        }
 
         code.append("ret");
         code.append(retString);
@@ -410,7 +412,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             code.append(result);
         }
 
-        code.append(buildConstructor());
+        code.append(buildConstructor(node));
         code.append(NL);
 
         for (var child : node.getChildren(METHOD_DECL)) {
@@ -423,21 +425,32 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         return code.toString();
     }
 
-    private String buildConstructor() {
-        var constuctClass = table.getSuper();
+    private String buildConstructor(JmmNode classNode) {
+        var superClass = table.getSuper();
+        var superRef = (superClass != null && !superClass.isEmpty()) ? superClass : "java.lang.Object";
 
-        if (constuctClass != null && !constuctClass.isEmpty()) {
-            return """
-                    .construct "<init>"().V {
-                        invokespecial(this."%s", "<init>").V;
-                    }
-                    """.formatted(constuctClass);
+        StringBuilder body = new StringBuilder();
+        body.append("invokespecial(this.\"").append(superRef).append("\", \"<init>\").V;\n");
+
+        // Emit putfield for every field that has an initializer
+        for (var varDecl : classNode.getChildren(VAR_DECL)) {
+            if (varDecl.getNumChildren() < 2) continue;
+
+            var initExpr = varDecl.getChild(1);
+            var initResult = exprVisitor.visit(initExpr);
+
+            var fieldName = ollirTypes.sanitizeId(varDecl.get("name"));
+            var fieldType = ollirTypes.toOllirType(varDecl.getObject("typeNode", JmmNode.class));
+
+            body.append(initResult.getComputation());
+            body.append("putfield(this, ")
+                    .append(fieldName).append(fieldType)
+                    .append(", ")
+                    .append(initResult.getCode())
+                    .append(").V;\n");
         }
-        return """
-                .construct "<init>"().V {
-                    invokespecial(this."java.lang.Object", "<init>").V;
-                }
-                """;
+
+        return ".construct \"<init>\"().V {\n" + body + "}\n";
         }
 
     private String visitProgram(JmmNode node, Void unused) {
