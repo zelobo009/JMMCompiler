@@ -170,7 +170,7 @@ public class TypeUtils {
     public JmmType convertType(JmmNode typeNode) {
         assert (TYPE.check(typeNode));
 
-        System.out.println("[TODO] TypeUtils.convertType(): Implement for classes and arrays");
+        //System.out.println("[TODO] TypeUtils.convertType(): Implement for classes and arrays");
         var name = typeNode.get("name");
 
         if (typeNode.toString().contains("isArray"))

@@ -98,7 +98,8 @@ public class JasminGenerator {
 
         // generate class name
         var nameWithPackage = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
-        code.append(".class ").append(nameWithPackage).append(NL).append(NL);
+        code.append(".class ").append("public ").append(nameWithPackage).append(NL).append(NL);
+
 
         // TODO: When you support 'extends', this must be updated
         var fullSuperClass =  "java/lang/Object";
@@ -241,9 +242,19 @@ public class JasminGenerator {
         var typePrefix = types.getTypePrefix(binaryOp.getOperation().getTypeInfo());
 
         // apply operation
+        System.out.println("[TODO: Implement binary operations like shift left, shift right, etc...");
         var op = switch (binaryOp.getOperation().getOpType()) {
             case ADD -> "add";
             case MUL -> "mul";
+            case DIV -> "div";
+            case EQ -> "cmp";
+            case REM -> "rem";
+            case SUB -> "sub";
+            case GTE -> "cmpge";
+            case GTH -> "cmpg";
+            case LTE -> "cmple";
+            case LTH -> "cmpl";
+            case NEQ -> "cmpne";
             default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
         };
 

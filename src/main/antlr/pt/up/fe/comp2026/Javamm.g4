@@ -113,17 +113,9 @@ expr
     | op='+' expr #UnaryExpr
     | op='++' expr #UnaryExpr
     | '!' expr #NegationExpr
-    | expr op= '*' expr #BinaryExpr //
-    | expr op= '/' expr #BinaryExpr //
-    | expr op= '%' expr #BinaryExpr //
-    | expr op= '+' expr #BinaryExpr //
-    | expr op= '-' expr #BinaryExpr //
-    | expr op= '<' expr #BinaryExpr //
-    | expr op= '>' expr #BinaryExpr //
-    | expr op= '>=' expr #BinaryExpr //
-    | expr op= '<=' expr #BinaryExpr //
-    | expr op= '==' expr #BinaryExpr //
-    | expr op= '!=' expr #BinaryExpr //
+    | expr op= ('*' | '/' | '%') expr #BinaryExpr //
+    | expr op= ('+' | '-') expr #BinaryExpr //
+    | expr op= ('<' | '>' | '>=' | '<=' | '==' | '!=') expr #BinaryExpr //
     | expr op= '&&' expr #BinaryExpr //
     | expr op= '||' expr #BinaryExpr //
     | 'new' typeNode = type '[' expr ']' #NewArrayExpr //
