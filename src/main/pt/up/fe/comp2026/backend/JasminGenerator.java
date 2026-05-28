@@ -37,6 +37,10 @@ public class JasminGenerator {
 
     private Method currentMethod;
 
+    private int stackSize = 0;
+
+    private int maxStackSize = 0;
+
     boolean isInsideAssignment;
 
     private final JasminUtils types;
@@ -64,6 +68,15 @@ public class JasminGenerator {
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
         generators.put(ReturnInstruction.class, this::generateReturn);
     }
+
+    private void updateStack(int change){
+        stackSize += change;
+        if(stackSize > maxStackSize){
+            maxStackSize = stackSize;
+        }
+    }
+
+
 
 
     private String apply(TreeNode node) {
@@ -144,6 +157,9 @@ public class JasminGenerator {
         // set method
         currentMethod = method;
 
+        stackSize = 0;
+        maxStackSize = 0;
+
         // Initialize utils, to have fresh labels
         utils = new OptUtils(null);
 
@@ -211,6 +227,8 @@ public class JasminGenerator {
 
             code.append(types.getStore(reg)).append(NL);
 
+            updateStack(-1);
+
             return code.toString();
         } finally {
             isInsideAssignment = false;
@@ -222,11 +240,13 @@ public class JasminGenerator {
     }
 
     private String generateLiteral(LiteralElement literal) {
+        updateStack(1);
         return "ldc " + literal.getLiteral() + NL;
     }
 
     private String generateOperand(Operand operand) {
         // get register
+        updateStack(1);
         var reg = currentMethod.getVarTable().get(operand.getName());
 
         return types.getLoad(reg) + NL;
@@ -237,6 +257,7 @@ public class JasminGenerator {
 
         var code = new StringBuilder();
 
+        updateStack(-1);
         // load values on the left and on the right
         code.append(apply(binaryOp.getLeftOperand()));
         code.append(apply(binaryOp.getRightOperand()));
@@ -269,11 +290,16 @@ public class JasminGenerator {
     }
 
     private String generateReturn(ReturnInstruction returnInst) {
+
         var code = new StringBuilder();
 
         var returnType = returnInst.getReturnType();
 
         var typePrefix = types.getTypePrefix(returnType);
+
+        if(!typePrefix.equals("")){
+            updateStack(-1);
+        }
 
         returnInst.getOperand().ifPresent(op -> code.append(apply(op)));
 
