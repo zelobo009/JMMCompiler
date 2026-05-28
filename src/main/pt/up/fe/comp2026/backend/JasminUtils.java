@@ -4,13 +4,16 @@ import org.specs.comp.ollir.*;
 import org.specs.comp.ollir.type.*;
 import pt.up.fe.comp.jmm.analysis.table.reflection.Importer;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
-import pt.up.fe.specs.util.SpecsCheck;
+import pt.up.fe.comp2026.optimization.OptUtils;
 import pt.up.fe.specs.util.exceptions.NotImplementedException;
 
 import java.util.HashMap;
 import java.util.Map;
 
 public class JasminUtils {
+
+    private static final String NL = "\n";
+    private static final String TAB = "   ";
 
     private final OllirResult ollirResult;
 
@@ -42,19 +45,14 @@ public class JasminUtils {
 
 
     public String getTypePrefix(Type type) {
-        if (type instanceof BuiltinType builtinType) {
-            return switch (builtinType.getKind()) {
-                case INT32 -> "i";
-                case BOOLEAN -> "i";
-                case VOID -> "";
-                default ->
-                        throw new RuntimeException("Not implemented for element type '" + builtinType.getKind() + "'");
-            };
-        }
-
-        else {
-            return "a";
-        }
+        System.out.println("[TODO] JasminUtils.getTypePrefix(): Assumes it is always int or bool, needs to be expanded");
+        //System.out.println(type.code());
+        return switch (type.code()) {
+            case "INT32" -> "i";
+            case "BOOLEAN" -> "b";
+            case "VOID" -> "v";
+            default -> "i";
+        };
     }
 
     public String getTypeDescriptor(Type type) {
@@ -100,6 +98,36 @@ public class JasminUtils {
         return prefix + "store " + value;
     }
 
+    public String cmpTemplate(OperationType op, String typePrefix, StringBuilder code, OptUtils utils) {
+
+        code.append("if_").append(typePrefix).append("cmp");
+
+        var instruction = switch (op) {
+            case EQ -> "eq";
+            case REM -> "rem";
+            case SUB -> "sub";
+            case GTE -> "ge";
+            case GTH -> "gt";
+            case LTE -> "le";
+            case LTH -> "lt";
+            case NEQ -> "ne";
+            default -> throw new NotImplementedException(op);
+        };
+
+        var trueLabel = utils.nextTemp("trueJasmin");
+        var endIf = utils.nextTemp("endIf");
+
+        code.append(instruction).append(" ");
+
+        code.append(trueLabel).append(NL);
+
+        code.append(TAB).append("iconst_0").append(NL);
+        code.append(TAB).append("goto ").append(endIf).append(NL);
+
+        code.append(trueLabel).append(":").append(NL).append(TAB).append("iconst_1").append(NL);
+        code.append(endIf).append(":").append(NL);
+        return code.toString();
+    }
 
     public String getSuperClassName(String superClass){
         if(fullClassnames.containsKey(superClass)){

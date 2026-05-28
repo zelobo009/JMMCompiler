@@ -71,7 +71,7 @@ public class JasminGenerator {
 
         // Print the corresponding OLLIR code as a comment
         //code.append("; ").append(node).append(NL);
-
+        //System.out.println(node);
         code.append(generators.apply(node));
 
         return code.toString();
@@ -246,6 +246,13 @@ public class JasminGenerator {
 
         // apply operation
         System.out.println("[TODO: Implement binary operations like shift left, shift right, etc...");
+
+        var opType = binaryOp.getOperation().getOpType();
+
+
+        if (opType.isConditional())
+            return types.cmpTemplate(opType, typePrefix, code, utils);
+
         var op = switch (binaryOp.getOperation().getOpType()) {
             case ADD -> "add";
             case MUL -> "mul";
@@ -253,15 +260,10 @@ public class JasminGenerator {
             case EQ -> "cmp";
             case REM -> "rem";
             case SUB -> "sub";
-            case GTE -> "cmpge";
-            case GTH -> "cmpg";
-            case LTE -> "cmple";
-            case LTH -> "cmpl";
-            case NEQ -> "cmpne";
             default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
         };
 
-        code.append(typePrefix + op).append(NL);
+        code.append(typePrefix).append(op).append(NL);
 
         return code.toString();
     }
