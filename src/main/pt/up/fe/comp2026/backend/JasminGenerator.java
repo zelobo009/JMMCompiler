@@ -1,5 +1,6 @@
 package pt.up.fe.comp2026.backend;
 
+import org.apache.commons.lang3.math.NumberUtils;
 import org.specs.comp.ollir.*;
 import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.tree.TreeNode;
@@ -67,6 +68,9 @@ public class JasminGenerator {
         generators.put(Operand.class, this::generateOperand);
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
         generators.put(ReturnInstruction.class, this::generateReturn);
+        generators.put(CondBranchInstruction.class, this::generateCondBranch);
+        generators.put(GotoInstruction.class, this::generateGoto);
+        generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
     }
 
     private void updateStack(int change){
@@ -185,9 +189,18 @@ public class JasminGenerator {
 
         var bodyCode = new StringBuilder();
         for (var inst : method.getInstructions()) {
-            var instCode = StringLines.getLines(apply(inst)).stream()
-                    .collect(Collectors.joining(NL + TAB, TAB, NL));
+            var hasLabel = !method.getLabels(inst).isEmpty();
+            var indent = hasLabel ? TAB + TAB : TAB;
 
+            var instCode = StringLines.getLines(apply(inst)).stream()
+                    .collect(Collectors.joining(NL + indent, indent, NL));
+
+            if (hasLabel) {
+                var labels = method.getLabels(inst);
+                for (var label : labels) {
+                    bodyCode.append(TAB).append(label).append(":").append(NL);
+                }
+            }
             bodyCode.append(instCode);
         }
 
@@ -237,6 +250,35 @@ public class JasminGenerator {
 
     private String generateSingleOp(SingleOpInstruction singleOp) {
         return apply(singleOp.getSingleOperand());
+    }
+
+    private String generateCondBranch(CondBranchInstruction condBranch) {
+
+        var code = new StringBuilder();
+        // apply to operand first
+        code.append(generators.apply(condBranch.getOperands().getFirst()));
+
+        code.append("ifne ").append(condBranch.getLabel()).append(NL);
+        return code.toString();
+    }
+
+    private String generateGoto(GotoInstruction goTo) {
+        var code = new StringBuilder();
+
+        code.append("goto ").append(goTo.getLabel()).append(NL);
+
+//        var lastChar = goTo.getLabel().substring(goTo.getLabel().length() - 1);
+//        var num = NumberUtils.isCreatable(lastChar) ? lastChar : "";
+//
+//        code.append("if_true").append(num).append(":").append(NL);
+
+        return code.toString();
+    }
+
+    private String generateUnaryOp(UnaryOpInstruction unaryOpInstruction) {
+        StringBuilder code = new StringBuilder();
+
+        return code.toString();
     }
 
     private String generateLiteral(LiteralElement literal) {
