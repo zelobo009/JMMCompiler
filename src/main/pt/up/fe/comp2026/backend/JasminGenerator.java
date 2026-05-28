@@ -257,6 +257,16 @@ public class JasminGenerator {
     private String generateUnaryOp(UnaryOpInstruction unaryOpInstruction) {
         StringBuilder code = new StringBuilder();
 
+        code.append(generators.apply(unaryOpInstruction.getOperand()));
+
+        switch (unaryOpInstruction.getOperation().getOpType()) {
+            case LOGICAL_NOT:
+                code.append("iconst_1").append(NL).append("ixor").append(NL);
+                break;
+            default:
+                code.append("");
+                break;
+        }
         return code.toString();
     }
 
