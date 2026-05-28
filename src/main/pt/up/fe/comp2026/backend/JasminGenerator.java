@@ -100,11 +100,17 @@ public class JasminGenerator {
         var nameWithPackage = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
         code.append(".class ").append("public ").append(nameWithPackage).append(NL).append(NL);
 
+        var fullSuperClass = "java/lang/Object";
 
-        // TODO: When you support 'extends', this must be updated
-        var fullSuperClass =  "java/lang/Object";
+        if(classUnit.getSuperClass() != null) {
+            fullSuperClass = types.getSuperClassName(classUnit.getSuperClass());
+        }
 
         code.append(".super ").append(fullSuperClass).append(NL);
+
+        for (var field : classUnit.getFields()){
+            code.append(".field '").append(field.getFieldName()).append("' ").append(types.getTypeDescriptor(field.getFieldType())).append(NL);
+        }
 
         // generate a single constructor method
         var defaultConstructor = """
@@ -143,9 +149,7 @@ public class JasminGenerator {
 
         var code = new StringBuilder();
 
-        // TODO: Modifier is hard-coded
-        var modifier = types.getModifier(AccessModifier.PUBLIC);
-
+        var modifier = types.getModifier(method.getMethodAccessModifier());
 
         var staticMod = method.isStaticMethod() ? "static " : "";
 
@@ -178,8 +182,7 @@ public class JasminGenerator {
         code.append(TAB).append(bodyCode);
 
         code.append(".end method\n");
-        //System.out.println("METHOD:\n" + code);
-        // unset method
+
         currentMethod = null;
         //System.out.println("ENDING METHOD " + method.getMethodName());
         return code.toString();
@@ -270,8 +273,9 @@ public class JasminGenerator {
 
         var typePrefix = types.getTypePrefix(returnType);
 
-        // Load operand into the stack, if present
         returnInst.getOperand().ifPresent(op -> code.append(apply(op)));
+
+        System.out.println(returnInst.toString());
 
         code.append(typePrefix).append("return").append(NL);
 

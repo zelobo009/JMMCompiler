@@ -42,21 +42,38 @@ public class JasminUtils {
 
 
     public String getTypePrefix(Type type) {
-        System.out.println("[TODO] JasminUtils.getTypePrefix(): Assumes it is always int, needs to be expanded");
-        System.out.println(type.code());
-        return "i";
+        if (type instanceof BuiltinType builtinType) {
+            return switch (builtinType.getKind()) {
+                case INT32 -> "i";
+                case BOOLEAN -> "i";
+                case VOID -> "";
+                default ->
+                        throw new RuntimeException("Not implemented for element type '" + builtinType.getKind() + "'");
+            };
+        }
+
+        else {
+            return "a";
+        }
     }
 
     public String getTypeDescriptor(Type type) {
-
         if (type instanceof BuiltinType builtinType) {
             return switch (builtinType.getKind()) {
                 case INT32 -> "I";
-                case BOOLEAN -> "B";
+                case BOOLEAN -> "Z";
                 case VOID -> "V";
                 default ->
                         throw new RuntimeException("Not implemented for element type '" + builtinType.getKind() + "'");
             };
+        } else if (type instanceof ArrayType arrayType) {
+            return "[" + getTypeDescriptor(arrayType.getElementType());
+
+        }
+
+        else if(type instanceof ClassType classType){
+            System.out.println(classType.getName());
+            return "L" + getSuperClassName(classType.getName()) + ";";
         }
 
         throw new RuntimeException("Not implemented for element type '" + type + "'");
@@ -81,6 +98,23 @@ public class JasminUtils {
         var value = reg.getVirtualReg();
 
         return prefix + "store " + value;
+    }
+
+
+    public String getSuperClassName(String superClass){
+        if(fullClassnames.containsKey(superClass)){
+            return fullClassnames.get(superClass);
+        }
+
+            if(importer.isImplicitImport(superClass)){
+                if(importer.tryImplicitImport(superClass).isPresent()){
+                    String classname = importer.tryImplicitImport(superClass).get().getFullyQualifiedName();
+
+                    return classname.replace(".","/");
+                }
+        }
+
+        return superClass;
     }
 
 

@@ -379,7 +379,6 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
             JmmType type = types.getExprType(node);
             computation.append(op).append(ollirTypes.toOllirType(type)).append(SPACE)
                     .append(rhs.getCode()).append(END_STMT);
-
         }
 
         return new OllirExprResult(code, computation);

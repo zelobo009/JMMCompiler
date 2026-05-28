@@ -12,5 +12,4 @@ MethodWithSingleParam extends Object  {
     .method public method(a.i32).V {
         ret.V ;
     }
-
 }

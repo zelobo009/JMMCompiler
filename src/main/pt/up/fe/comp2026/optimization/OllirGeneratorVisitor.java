@@ -118,7 +118,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         var variable = varDecl.get("name") + ollirTypes.toOllirType(varDecl.getObject("typeNode", JmmNode.class)) + ";";
         if (parent.isInstance(JmmKind.CLASS_DECL)) {
-            return ".field " + variable;
+            return ".field " + variable + NL;
         }
         return variable;
     }
