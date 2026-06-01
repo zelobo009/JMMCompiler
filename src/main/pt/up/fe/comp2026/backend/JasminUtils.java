@@ -33,6 +33,10 @@ public class JasminUtils {
         // And classes cannot be named String, since it is an OLLIR reserved keyword
         //imports.put("String", "java/lang/String");
 
+        var currentClassName = ollirResult.getOllirClass().getClassName();
+        var currentClassFullName = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
+        fullClassnames.put(currentClassName, currentClassFullName);
+
         for (var fullImport : ollirResult.getOllirClass().getImports()) {
             var splitted = fullImport.split("\\.");
 
@@ -69,7 +73,7 @@ public class JasminUtils {
         }
 
         else if(type instanceof ClassType classType){
-            System.out.println(classType.getName());
+            //System.out.println(classType.getName());
             return "L" + getSuperClassName(classType.getName()) + ";";
         }
 
@@ -130,6 +134,7 @@ public class JasminUtils {
     }
 
     public String getSuperClassName(String superClass){
+        System.out.println(fullClassnames);
         if(fullClassnames.containsKey(superClass)){
             return fullClassnames.get(superClass);
         }

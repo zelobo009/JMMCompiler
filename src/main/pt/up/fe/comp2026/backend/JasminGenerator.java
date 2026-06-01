@@ -72,6 +72,7 @@ public class JasminGenerator {
         generators.put(GotoInstruction.class, this::generateGoto);
         generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
         generators.put(GetFieldInstruction.class, this::generateGetField);
+        generators.put(PutFieldInstruction.class, this::generatePutField);
     }
 
     private void updateStack(int change){
@@ -280,6 +281,31 @@ public class JasminGenerator {
         return code.toString();
     }
 
+    private String generatePutField(PutFieldInstruction putField) {
+        var code = new StringBuilder();
+
+        var object = putField.getOperands().getFirst();
+
+        var fieldTo = putField.getOperands().get(1);
+
+        var operandFrom = putField.getOperands().getLast();
+
+        code.append(generators.apply(object));
+        code.append(generators.apply(operandFrom));
+
+        var className = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
+        var fieldName = ((Operand) fieldTo).getName();
+        var descriptor = types.getTypeDescriptor(fieldTo.getType());
+
+        code.append("putfield ")
+                .append(className).append("/")
+                .append(fieldName).append(" ")
+                .append(descriptor).append(NL);
+        updateStack(-2);
+
+        return code.toString();
+    }
+
     private String generateSingleOp(SingleOpInstruction singleOp) {
         return apply(singleOp.getSingleOperand());
     }
@@ -317,6 +343,8 @@ public class JasminGenerator {
 
         switch (unaryOpInstruction.getOperation().getOpType()) {
             case LOGICAL_NOT:
+                updateStack(1);
+                updateStack(-2);
                 code.append("iconst_1").append(NL).append("ixor").append(NL);
                 break;
             default:
