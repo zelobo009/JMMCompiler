@@ -137,9 +137,9 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitWhileStmt(JmmNode whileStmt, Void unused){
-        String begin = "while_begin";
-        String exit = "while_exit";
-        String body = "while_body";
+        String begin = ollirTypes.nextTemp("while_begin");
+        String exit = ollirTypes.nextTemp("while_exit");
+        String body = ollirTypes.nextTemp("while_body");
 
 
         var code = new StringBuilder();
@@ -148,6 +148,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         code.append(begin).append(":\n");
 
+        code.append(cond.getComputation());
 
         code.append("if (").append(cond.getCode()).append(") goto ").append(body).append(END_STMT);
 

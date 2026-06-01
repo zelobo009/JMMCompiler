@@ -313,7 +313,7 @@ public class JasminGenerator {
     private String generateCondBranch(CondBranchInstruction condBranch) {
         var code = new StringBuilder();
 
-        code.append(generators.apply(condBranch.getOperands().getFirst()));
+        code.append(generators.apply(condBranch.getCondition()));
 
         code.append("ifne ").append(condBranch.getLabel()).append(NL);
 
