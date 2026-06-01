@@ -74,7 +74,9 @@ public class JasminGenerator {
         generators.put(GotoInstruction.class, this::generateGoto);
         generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
         generators.put(GetFieldInstruction.class, this::generateGetField);
-        //generators.put(NewInstruction.class, this.generatorNewInstruction);
+        generators.put(NewInstruction.class, this::generatorNewInstruction);
+        generators.put(InvokeSpecialInstruction.class, this::generatorInvokeSpecialInstruction);
+        generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
 
     }
 
@@ -84,7 +86,6 @@ public class JasminGenerator {
             maxStackSize = stackSize;
         }
     }
-
 
 
 
@@ -227,48 +228,113 @@ public class JasminGenerator {
         return code.toString();
     }
 
-        private String generateInvokeVirtual(CallInstruction invokeVirtualInstruction){
+    private String generateInvokeVirtual(InvokeVirtualInstruction invokeVirtualInstruction){
 
-            var code = new StringBuilder();
+        var code = new StringBuilder();
 
-            code.append(apply(invokeVirtualInstruction.getCaller()));
+        code.append(apply(invokeVirtualInstruction.getCaller()));
 
-            for(var arg: invokeVirtualInstruction.getArguments()){
-                code.append(apply(arg));
-            }
-            var literal = (LiteralElement) invokeVirtualInstruction.getMethodName();
-
-
-            var classType = (ClassType) invokeVirtualInstruction.getCaller().getType();
-            var className = types.getSuperClassName(classType.getName());
-
-            code.append("invokevirtual ").append(className).append("/").append(literal.getLiteral().replace(".","/"));
-
-
-            if(invokeVirtualInstruction.getArguments().isEmpty()){
-                code.append("()");
-            }
-            else {
-                code.append("(");
-                for (var arg : invokeVirtualInstruction.getArguments()) {
-                    System.out.println(arg);
-                    code.append(types.getTypeDescriptor(arg.getType()));
-                }
-                code.append(")");
-            }
-
-            code.append(types.getTypeDescriptor(invokeVirtualInstruction.getReturnType())).append(NL);
-
-            updateStack((-invokeVirtualInstruction.getArguments().size()));
-
-            System.out.println("here");
-            System.out.println(className);
-            System.out.println(ollirResult.getClass().getPackageName());
-            System.out.println(invokeVirtualInstruction.getOperands());
-            System.out.println(code.toString());
-
-            return code.toString();
+        for(var arg: invokeVirtualInstruction.getArguments()){
+            code.append(apply(arg));
         }
+        var literal = (LiteralElement) invokeVirtualInstruction.getMethodName();
+
+
+        var classType = (ClassType) invokeVirtualInstruction.getCaller().getType();
+        var className = types.getSuperClassName(classType.getName());
+
+        code.append("invokevirtual ").append(className).append("/").append(literal.getLiteral().replace(".","/"));
+
+
+        if(invokeVirtualInstruction.getArguments().isEmpty()){
+            code.append("()");
+        }
+        else {
+            code.append("(");
+            for (var arg : invokeVirtualInstruction.getArguments()) {
+                code.append(types.getTypeDescriptor(arg.getType()));
+            }
+            code.append(")");
+        }
+
+        code.append(types.getTypeDescriptor(invokeVirtualInstruction.getReturnType())).append(NL);
+
+        updateStack((-invokeVirtualInstruction.getArguments().size()));
+
+        return code.toString();
+    }
+
+
+    private String generateInvokeStatic(InvokeStaticInstruction invokeStaticInstruction){
+        var code = new StringBuilder();
+
+        code.append(apply(invokeStaticInstruction.getCaller()));
+
+        for(var arg: invokeStaticInstruction.getArguments()){
+            code.append(apply(arg));
+        }
+        var literal = (LiteralElement) invokeStaticInstruction.getMethodName();
+
+
+        var classType = (ClassType) invokeStaticInstruction.getCaller().getType();
+        var className = types.getSuperClassName(classType.getName());
+
+        code.append("invokestatic ").append(className).append("/").append(literal.getLiteral().replace(".","/"));
+
+
+        if(invokeStaticInstruction.getArguments().isEmpty()){
+            code.append("()");
+        }
+        else {
+            code.append("(");
+            for (var arg : invokeStaticInstruction.getArguments()) {
+                code.append(types.getTypeDescriptor(arg.getType()));
+            }
+            code.append(")");
+        }
+
+        code.append(types.getTypeDescriptor(invokeStaticInstruction.getReturnType())).append(NL);
+
+        updateStack((-invokeStaticInstruction.getArguments().size()));
+
+        return code.toString();
+    }
+
+    private String generatorNewInstruction(NewInstruction instruction){
+
+        var code = new StringBuilder();
+
+        code.append(apply(instruction.getCaller()));
+
+        code.append("new ");
+
+        var classType = (ClassType) instruction.getCaller().getType();
+        var className = types.getSuperClassName(classType.getName());
+
+        code.append(className);
+
+        code.append(NL);
+        updateStack(1);
+
+        return code.toString();
+    }
+
+    private String generatorInvokeSpecialInstruction(InvokeSpecialInstruction instruction){
+        var code = new StringBuilder();
+
+        code.append(apply(instruction.getCaller()));
+
+        var classType = (ClassType) instruction.getCaller().getType();
+        var className = types.getSuperClassName(classType.getName());
+
+        code.append("invokespecial ").append(className).append("/<init>()V");
+
+        code.append(NL);
+        updateStack(1);
+
+        return code.toString();
+    }
+
 
     private String generateAssign(AssignInstruction assign) {
         try {

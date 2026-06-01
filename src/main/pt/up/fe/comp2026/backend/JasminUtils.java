@@ -83,6 +83,9 @@ public class JasminUtils {
     }
 
     public String getLoad(Descriptor reg) {
+        if(reg == null){
+            return "";
+        }
         var prefix = getTypePrefix(reg.getVarType());
         var value = reg.getVirtualReg();
 

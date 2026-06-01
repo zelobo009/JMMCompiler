@@ -150,11 +150,24 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
 
         StringBuilder args = new StringBuilder();
         var arguments = new ArrayList<JmmType>();
+
         for (int i = 1; i < node.getNumChildren(); i++) {
             var arg = visit(node.getChild(i));
             var argumentType = types.getExprType(node.getChild(i));
-            computation.append(arg.getComputation()); // arg may need temps too
-            args.append(",").append(arg.getCode());
+            computation.append(arg.getComputation());
+
+            boolean isThisExpr = THIS_EXPR.check(node.getChild(i));
+
+            if (isThisExpr) {
+                if (table.getSuper() != null) {
+                    args.append(",this.").append(table.getSuper());
+                } else {
+                    args.append(",this.\"java.lang.Object\"");
+                }
+            } else {
+                args.append(",").append(arg.getCode());
+            }
+
             arguments.add(argumentType);
         }
 
