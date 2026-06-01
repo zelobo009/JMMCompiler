@@ -46,9 +46,10 @@ public class JasminUtils {
 
     public String getTypePrefix(Type type) {
         //System.out.println(type.code());
+        System.out.println(type.code());
         return switch (type.code()) {
-            case "INT32", "BOOLEAN" -> "i";
-            case "VOID" -> "v";
+            case "i32", "bool" -> "i";
+            case "V" -> "";
             default -> "a";
         };
     }

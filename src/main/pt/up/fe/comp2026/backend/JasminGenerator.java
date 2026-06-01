@@ -189,6 +189,8 @@ public class JasminGenerator {
 
         var bodyCode = new StringBuilder();
         for (var inst : method.getInstructions()) {
+            System.out.println(inst);
+            System.out.println(stackSize);
             var hasLabel = !method.getLabels(inst).isEmpty();
             var indent = hasLabel ? TAB + TAB : TAB;
 
@@ -204,9 +206,15 @@ public class JasminGenerator {
             bodyCode.append(instCode);
         }
 
+        var localsDescritpors = method.getVarTable().values();
+
+        System.out.println(method.getVarTable());
+
+        var maxLocalReg = localsDescritpors.stream().mapToInt(Descriptor::getVirtualReg).max().orElse(0);
+
         // Add limits
-        code.append(TAB).append(".limit stack 99").append(NL);
-        code.append(TAB).append(".limit locals 99").append(NL);
+        code.append(TAB).append(".limit stack ").append(maxStackSize).append(NL);
+        code.append(TAB).append(".limit locals ").append(maxLocalReg+1).append(NL);
 
         code.append(TAB).append(bodyCode);
 
@@ -253,12 +261,14 @@ public class JasminGenerator {
     }
 
     private String generateCondBranch(CondBranchInstruction condBranch) {
-
         var code = new StringBuilder();
-        // apply to operand first
+
         code.append(generators.apply(condBranch.getOperands().getFirst()));
 
         code.append("ifne ").append(condBranch.getLabel()).append(NL);
+
+        updateStack(-1);
+
         return code.toString();
     }
 
@@ -276,6 +286,7 @@ public class JasminGenerator {
     }
 
     private String generateUnaryOp(UnaryOpInstruction unaryOpInstruction) {
+
         StringBuilder code = new StringBuilder();
 
         return code.toString();
@@ -299,7 +310,6 @@ public class JasminGenerator {
 
         var code = new StringBuilder();
 
-        updateStack(-1);
         // load values on the left and on the right
         code.append(apply(binaryOp.getLeftOperand()));
         code.append(apply(binaryOp.getRightOperand()));
@@ -328,6 +338,8 @@ public class JasminGenerator {
 
         code.append(typePrefix).append(op).append(NL);
 
+        updateStack(-1);
+
         return code.toString();
     }
 
@@ -339,16 +351,15 @@ public class JasminGenerator {
 
         var typePrefix = types.getTypePrefix(returnType);
 
-        if(!typePrefix.equals("")){
-            updateStack(-1);
-        }
-
         returnInst.getOperand().ifPresent(op -> code.append(apply(op)));
 
         System.out.println(returnInst.toString());
 
         code.append(typePrefix).append("return").append(NL);
 
+        if(!typePrefix.equals("")){
+            updateStack(-1);
+        }
         return code.toString();
     }
 
