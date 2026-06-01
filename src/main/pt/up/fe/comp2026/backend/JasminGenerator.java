@@ -78,6 +78,7 @@ public class JasminGenerator {
         generators.put(InvokeSpecialInstruction.class, this::generatorInvokeSpecialInstruction);
         generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
 
+        generators.put(PutFieldInstruction.class, this::generatePutField);
     }
 
     private void updateStack(int change){
@@ -234,6 +235,10 @@ public class JasminGenerator {
 
         code.append(apply(invokeVirtualInstruction.getCaller()));
 
+        var caller = (Operand) invokeVirtualInstruction.getCaller();
+        System.out.println("caller getName: " + caller.getName());
+        System.out.println("caller type: " + caller.getType());
+
         for(var arg: invokeVirtualInstruction.getArguments()){
             code.append(apply(arg));
         }
@@ -303,8 +308,6 @@ public class JasminGenerator {
     private String generatorNewInstruction(NewInstruction instruction){
 
         var code = new StringBuilder();
-
-        code.append(apply(instruction.getCaller()));
 
         code.append("new ");
 
@@ -389,6 +392,31 @@ public class JasminGenerator {
         return code.toString();
     }
 
+    private String generatePutField(PutFieldInstruction putField) {
+        var code = new StringBuilder();
+
+        var object = putField.getOperands().getFirst();
+
+        var fieldTo = putField.getOperands().get(1);
+
+        var operandFrom = putField.getOperands().getLast();
+
+        code.append(generators.apply(object));
+        code.append(generators.apply(operandFrom));
+
+        var className = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
+        var fieldName = ((Operand) fieldTo).getName();
+        var descriptor = types.getTypeDescriptor(fieldTo.getType());
+
+        code.append("putfield ")
+                .append(className).append("/")
+                .append(fieldName).append(" ")
+                .append(descriptor).append(NL);
+        updateStack(-2);
+
+        return code.toString();
+    }
+
     private String generateSingleOp(SingleOpInstruction singleOp) {
         return apply(singleOp.getSingleOperand());
     }
@@ -396,7 +424,7 @@ public class JasminGenerator {
     private String generateCondBranch(CondBranchInstruction condBranch) {
         var code = new StringBuilder();
 
-        code.append(generators.apply(condBranch.getOperands().getFirst()));
+        code.append(generators.apply(condBranch.getCondition()));
 
         code.append("ifne ").append(condBranch.getLabel()).append(NL);
 
@@ -426,6 +454,8 @@ public class JasminGenerator {
 
         switch (unaryOpInstruction.getOperation().getOpType()) {
             case LOGICAL_NOT:
+                updateStack(1);
+                updateStack(-2);
                 code.append("iconst_1").append(NL).append("ixor").append(NL);
                 break;
             default:
@@ -440,9 +470,10 @@ public class JasminGenerator {
         return "ldc " + literal.getLiteral() + NL;
     }
 
-    private String generateOperand(Operand operand) {
-        // get register
-        updateStack(1);
+    private String generateOperand(Operand operand) {    updateStack(1);
+        if (operand.getName().equals("this")) {
+            return "aload_0" + NL;
+        }
         var reg = currentMethod.getVarTable().get(operand.getName());
 
         return types.getLoad(reg) + NL;
