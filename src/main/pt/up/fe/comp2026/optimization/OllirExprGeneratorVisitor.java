@@ -366,8 +366,8 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         String code = ollirTypes.nextTemp() + resOllirType;
 
         if(op.equals("&&") || op.equals("||")){
-            var trueLabel = "if_true";
-            var exitLabel = "if_exit";
+            var trueLabel = ollirTypes.nextTemp("if_true");
+            var exitLabel = ollirTypes.nextTemp("if_exit");
             computation.append("if (").append(lhs.getCode()).append(") goto ").append(trueLabel).append(END_STMT);
             computation.append(code).append(SPACE).append(ASSIGN).append(resOllirType).append(SPACE).append("0").append(resOllirType).append(END_STMT);
             computation.append("goto ").append(exitLabel).append(END_STMT);
