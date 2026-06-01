@@ -80,8 +80,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     }
 
     private String visitIfStmt(JmmNode ifStmt, Void unused){
-        var trueLabel = "if_true";
-        var exitLabel = "if_exit";
+        var trueLabel = ollirTypes.nextTemp("if_true");
+        var exitLabel = ollirTypes.nextTemp("if_exit");
 
         var code = new StringBuilder();
 

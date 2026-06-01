@@ -20,6 +20,7 @@ import java.awt.*;
 import java.sql.SQLOutput;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import static pt.up.fe.comp2026.jmm.ast.JmmKind.*;
@@ -328,8 +329,13 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
     private OllirExprResult visitBoolean(JmmNode node, Void unused){
         var boolType = JmmPrimitiveType.BOOLEAN;
         String ollirBool = ollirTypes.toOllirType(boolType);
-        String code = node.get("value") + ollirBool;
-        return new OllirExprResult(code);
+        StringBuilder code = new StringBuilder();
+        if ((Objects.equals(node.get("value"), "true")))
+            code.append("1");
+        else
+            code.append("0");
+        code.append(ollirBool);
+        return new OllirExprResult(code.toString());
     }
 
 
@@ -360,10 +366,10 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         String code = ollirTypes.nextTemp() + resOllirType;
 
         if(op.equals("&&") || op.equals("||")){
-            var trueLabel = "if_true";
-            var exitLabel = "if_exit";
+            var trueLabel = ollirTypes.nextTemp("if_true");
+            var exitLabel = ollirTypes.nextTemp("if_exit");
             computation.append("if (").append(lhs.getCode()).append(") goto ").append(trueLabel).append(END_STMT);
-            computation.append(code).append(SPACE).append(ASSIGN).append(resOllirType).append(SPACE).append("false").append(resOllirType).append(END_STMT);
+            computation.append(code).append(SPACE).append(ASSIGN).append(resOllirType).append(SPACE).append("0").append(resOllirType).append(END_STMT);
             computation.append("goto ").append(exitLabel).append(END_STMT);
             computation.append(trueLabel).append(":\n");
             computation.append(code).append(SPACE).append(ASSIGN).append(resOllirType).append(SPACE).append(rhs.getCode()).append(END_STMT);
@@ -381,6 +387,9 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
                     .append(rhs.getCode()).append(END_STMT);
 
         }
+
+        System.out.println(lhs.getCode());
+        System.out.println(rhs.getCode());
 
         return new OllirExprResult(code, computation);
     }
