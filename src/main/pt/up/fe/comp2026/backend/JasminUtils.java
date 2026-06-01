@@ -56,7 +56,6 @@ public class JasminUtils {
     }
 
     public String getTypeDescriptor(Type type) {
-
         if (type instanceof BuiltinType builtinType) {
             return switch (builtinType.getKind()) {
                 case INT32 -> "I";
@@ -65,6 +64,14 @@ public class JasminUtils {
                 default ->
                         throw new RuntimeException("Not implemented for element type '" + builtinType.getKind() + "'");
             };
+        } else if (type instanceof ArrayType arrayType) {
+            return "[" + getTypeDescriptor(arrayType.getElementType());
+
+        }
+
+        else if(type instanceof ClassType classType){
+            System.out.println(classType.getName());
+            return "L" + getSuperClassName(classType.getName()) + ";";
         }
 
         throw new RuntimeException("Not implemented for element type '" + type + "'");
@@ -121,6 +128,23 @@ public class JasminUtils {
         code.append(endIf).append(":").append(NL);
         return code.toString();
     }
+
+    public String getSuperClassName(String superClass){
+        if(fullClassnames.containsKey(superClass)){
+            return fullClassnames.get(superClass);
+        }
+
+            if(importer.isImplicitImport(superClass)){
+                if(importer.tryImplicitImport(superClass).isPresent()){
+                    String classname = importer.tryImplicitImport(superClass).get().getFullyQualifiedName();
+
+                    return classname.replace(".","/");
+                }
+        }
+
+        return superClass;
+    }
+
 
 
 }
