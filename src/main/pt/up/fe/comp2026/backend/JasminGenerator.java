@@ -7,6 +7,7 @@ import org.specs.comp.ollir.tree.TreeNode;
 import org.specs.comp.ollir.type.ArrayType;
 import org.specs.comp.ollir.type.BuiltinKind;
 import org.specs.comp.ollir.type.BuiltinType;
+import org.specs.comp.ollir.type.ClassType;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.comp2026.optimization.OptUtils;
@@ -66,11 +67,14 @@ public class JasminGenerator {
         generators.put(SingleOpInstruction.class, this::generateSingleOp);
         generators.put(LiteralElement.class, this::generateLiteral);
         generators.put(Operand.class, this::generateOperand);
+        generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtual);
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
         generators.put(ReturnInstruction.class, this::generateReturn);
         generators.put(CondBranchInstruction.class, this::generateCondBranch);
         generators.put(GotoInstruction.class, this::generateGoto);
         generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
+        //generators.put(NewInstruction.class, this.generatorNewInstruction);
+
     }
 
     private void updateStack(int change){
@@ -189,8 +193,6 @@ public class JasminGenerator {
 
         var bodyCode = new StringBuilder();
         for (var inst : method.getInstructions()) {
-            System.out.println(inst);
-            System.out.println(stackSize);
             var hasLabel = !method.getLabels(inst).isEmpty();
             var indent = hasLabel ? TAB + TAB : TAB;
 
@@ -208,8 +210,6 @@ public class JasminGenerator {
 
         var localsDescritpors = method.getVarTable().values();
 
-        System.out.println(method.getVarTable());
-
         var maxLocalReg = localsDescritpors.stream().mapToInt(Descriptor::getVirtualReg).max().orElse(0);
 
         // Add limits
@@ -224,6 +224,47 @@ public class JasminGenerator {
         //System.out.println("ENDING METHOD " + method.getMethodName());
         return code.toString();
     }
+
+        private String generateInvokeVirtual(CallInstruction invokeVirtualInstruction){
+
+            var code = new StringBuilder();
+
+            code.append(apply(invokeVirtualInstruction.getCaller()));
+
+            for(var arg: invokeVirtualInstruction.getArguments()){
+                code.append(apply(arg));
+            }
+            var literal = (LiteralElement) invokeVirtualInstruction.getMethodName();
+
+
+            var classType = (ClassType) invokeVirtualInstruction.getCaller().getType();
+            var className = types.getSuperClassName(classType.getName());
+
+            code.append("invokevirtual ").append(className).append("/").append(literal.getLiteral().replace(".","/"));
+
+
+            if(invokeVirtualInstruction.getArguments().isEmpty()){
+                code.append("()");
+            }
+            else {
+                code.append("(");
+                for (var arg : invokeVirtualInstruction.getArguments()) {
+                    System.out.println(arg);
+                    code.append(types.getTypeDescriptor(arg.getType()));
+                }
+                code.append(")");
+            }
+
+            code.append(types.getTypeDescriptor(invokeVirtualInstruction.getReturnType())).append(NL);
+
+            System.out.println("here");
+            System.out.println(className);
+            System.out.println(ollirResult.getClass().getPackageName());
+            System.out.println(invokeVirtualInstruction.getOperands());
+            System.out.println(code.toString());
+
+            return code.toString();
+        }
 
     private String generateAssign(AssignInstruction assign) {
         try {
@@ -363,7 +404,6 @@ public class JasminGenerator {
 
         returnInst.getOperand().ifPresent(op -> code.append(apply(op)));
 
-        System.out.println(returnInst.toString());
 
         code.append(typePrefix).append("return").append(NL);
 

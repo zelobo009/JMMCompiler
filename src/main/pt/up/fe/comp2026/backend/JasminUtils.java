@@ -46,7 +46,6 @@ public class JasminUtils {
 
     public String getTypePrefix(Type type) {
         //System.out.println(type.code());
-        System.out.println(type.code());
         return switch (type.code()) {
             case "i32", "bool" -> "i";
             case "V" -> "";
@@ -69,7 +68,6 @@ public class JasminUtils {
         }
 
         else if(type instanceof ClassType classType){
-            System.out.println(classType.getName());
             return "L" + getSuperClassName(classType.getName()) + ";";
         }
 
@@ -129,10 +127,13 @@ public class JasminUtils {
     }
 
     public String getSuperClassName(String superClass){
+        if (superClass.equals(ollirResult.getOllirClass().getClassName())) {
+            return ollirResult.getOllirClass().getClassFullyQualifiedName().replace(".", "/");
+        }
+
         if(fullClassnames.containsKey(superClass)){
             return fullClassnames.get(superClass);
         }
-
             if(importer.isImplicitImport(superClass)){
                 if(importer.tryImplicitImport(superClass).isPresent()){
                     String classname = importer.tryImplicitImport(superClass).get().getFullyQualifiedName();
@@ -143,7 +144,4 @@ public class JasminUtils {
 
         return superClass;
     }
-
-
-
 }
