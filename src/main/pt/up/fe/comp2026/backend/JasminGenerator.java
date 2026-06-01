@@ -38,6 +38,10 @@ public class JasminGenerator {
 
     private Method currentMethod;
 
+    private int stackSize = 0;
+
+    private int maxStackSize = 0;
+
     boolean isInsideAssignment;
 
     private final JasminUtils types;
@@ -68,6 +72,15 @@ public class JasminGenerator {
         generators.put(GotoInstruction.class, this::generateGoto);
         generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
     }
+
+    private void updateStack(int change){
+        stackSize += change;
+        if(stackSize > maxStackSize){
+            maxStackSize = stackSize;
+        }
+    }
+
+
 
 
     private String apply(TreeNode node) {
@@ -148,6 +161,9 @@ public class JasminGenerator {
         // set method
         currentMethod = method;
 
+        stackSize = 0;
+        maxStackSize = 0;
+
         // Initialize utils, to have fresh labels
         utils = new OptUtils(null);
 
@@ -173,6 +189,8 @@ public class JasminGenerator {
 
         var bodyCode = new StringBuilder();
         for (var inst : method.getInstructions()) {
+            System.out.println(inst);
+            System.out.println(stackSize);
             var hasLabel = !method.getLabels(inst).isEmpty();
             var indent = hasLabel ? TAB + TAB : TAB;
 
@@ -188,9 +206,15 @@ public class JasminGenerator {
             bodyCode.append(instCode);
         }
 
+        var localsDescritpors = method.getVarTable().values();
+
+        System.out.println(method.getVarTable());
+
+        var maxLocalReg = localsDescritpors.stream().mapToInt(Descriptor::getVirtualReg).max().orElse(0);
+
         // Add limits
-        code.append(TAB).append(".limit stack 99").append(NL);
-        code.append(TAB).append(".limit locals 99").append(NL);
+        code.append(TAB).append(".limit stack ").append(maxStackSize).append(NL);
+        code.append(TAB).append(".limit locals ").append(maxLocalReg+1).append(NL);
 
         code.append(TAB).append(bodyCode);
 
@@ -224,6 +248,8 @@ public class JasminGenerator {
 
             code.append(types.getStore(reg)).append(NL);
 
+            updateStack(-1);
+
             return code.toString();
         } finally {
             isInsideAssignment = false;
@@ -235,12 +261,14 @@ public class JasminGenerator {
     }
 
     private String generateCondBranch(CondBranchInstruction condBranch) {
-
         var code = new StringBuilder();
-        // apply to operand first
+
         code.append(generators.apply(condBranch.getOperands().getFirst()));
 
         code.append("ifne ").append(condBranch.getLabel()).append(NL);
+
+        updateStack(-1);
+
         return code.toString();
     }
 
@@ -258,6 +286,7 @@ public class JasminGenerator {
     }
 
     private String generateUnaryOp(UnaryOpInstruction unaryOpInstruction) {
+
         StringBuilder code = new StringBuilder();
 
         code.append(generators.apply(unaryOpInstruction.getOperand()));
@@ -274,11 +303,13 @@ public class JasminGenerator {
     }
 
     private String generateLiteral(LiteralElement literal) {
+        updateStack(1);
         return "ldc " + literal.getLiteral() + NL;
     }
 
     private String generateOperand(Operand operand) {
         // get register
+        updateStack(1);
         var reg = currentMethod.getVarTable().get(operand.getName());
 
         return types.getLoad(reg) + NL;
@@ -317,10 +348,13 @@ public class JasminGenerator {
 
         code.append(typePrefix).append(op).append(NL);
 
+        updateStack(-1);
+
         return code.toString();
     }
 
     private String generateReturn(ReturnInstruction returnInst) {
+
         var code = new StringBuilder();
 
         var returnType = returnInst.getReturnType();
@@ -333,6 +367,9 @@ public class JasminGenerator {
 
         code.append(typePrefix).append("return").append(NL);
 
+        if(!typePrefix.equals("")){
+            updateStack(-1);
+        }
         return code.toString();
     }
 

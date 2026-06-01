@@ -45,13 +45,12 @@ public class JasminUtils {
 
 
     public String getTypePrefix(Type type) {
-        System.out.println("[TODO] JasminUtils.getTypePrefix(): Assumes it is always int or bool, needs to be expanded");
         //System.out.println(type.code());
+        System.out.println(type.code());
         return switch (type.code()) {
-            case "INT32" -> "i";
-            case "BOOLEAN" -> "b";
-            case "VOID" -> "v";
-            default -> "i";
+            case "i32", "bool" -> "i";
+            case "V" -> "";
+            default -> "a";
         };
     }
 
