@@ -73,6 +73,7 @@ public class JasminGenerator {
         generators.put(CondBranchInstruction.class, this::generateCondBranch);
         generators.put(GotoInstruction.class, this::generateGoto);
         generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
+        generators.put(GetFieldInstruction.class, this::generateGetField);
         //generators.put(NewInstruction.class, this.generatorNewInstruction);
 
     }
@@ -130,7 +131,8 @@ public class JasminGenerator {
         code.append(".super ").append(fullSuperClass).append(NL);
 
         for (var field : classUnit.getFields()){
-            code.append(".field '").append(field.getFieldName()).append("' ").append(types.getTypeDescriptor(field.getFieldType())).append(NL);
+            var fieldModifier = types.getModifier(field.getFieldAccessModifier());
+            code.append(".field ").append(fieldModifier).append("'").append(field.getFieldName()).append("' ").append(types.getTypeDescriptor(field.getFieldType())).append(NL);
         }
 
         // generate a single constructor method
@@ -257,6 +259,8 @@ public class JasminGenerator {
 
             code.append(types.getTypeDescriptor(invokeVirtualInstruction.getReturnType())).append(NL);
 
+            updateStack((-invokeVirtualInstruction.getArguments().size()));
+
             System.out.println("here");
             System.out.println(className);
             System.out.println(ollirResult.getClass().getPackageName());
@@ -295,6 +299,28 @@ public class JasminGenerator {
         } finally {
             isInsideAssignment = false;
         }
+    }
+
+    private String generateGetField(GetFieldInstruction getField) {
+        StringBuilder code = new StringBuilder();
+
+        var object = getField.getOperands().getFirst();
+
+        var field = getField.getOperands().getLast();
+
+        code.append(generators.apply(object));
+
+        var className = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
+        var fieldName = ((Operand) field).getName();
+        var descriptor = types.getTypeDescriptor(field.getType());
+
+        code.append("getfield ")
+                .append(className).append("/")
+                .append(fieldName).append(" ")
+                .append(descriptor).append(NL);
+
+
+        return code.toString();
     }
 
     private String generateSingleOp(SingleOpInstruction singleOp) {
