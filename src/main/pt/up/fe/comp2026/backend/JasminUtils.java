@@ -47,13 +47,26 @@ public class JasminUtils {
     }
 
 
-
+    /*
     public String getTypePrefix(Type type) {
         //System.out.println(type.code());
         return switch (type.code()) {
             case "i32", "bool" -> "i";
             case "V" -> "";
             default -> "a";
+        };
+    }
+    */
+
+    public String getTypePrefix(Type type) {
+        // Arrays and object references always use 'a'
+        if (type instanceof ArrayType) return "a";
+        if (type instanceof ClassType)  return "a";
+
+        return switch (type.code()) {
+            case "i32", "bool" -> "i";
+            case "V"           -> "";
+            default            -> "a";
         };
     }
 
@@ -79,8 +92,34 @@ public class JasminUtils {
         throw new RuntimeException("Not implemented for element type '" + type + "'");
     }
 
+    public String getNewarrayToken(Type elementType) {
+        if (!(elementType instanceof BuiltinType b)) {
+            throw new RuntimeException("newarray only valid for primitives, got: " + elementType);
+        }
+        return switch (b.getKind()) {
+            case INT32   -> "int";
+            case BOOLEAN -> "boolean";
+            // case FLOAT   -> "float";
+            // case LONG    -> "long";
+            // case DOUBLE  -> "double";
+            default -> throw new NotImplementedException("getNewarrayToken: " + b.getKind());
+        };
+    }
 
-
+    public String getArrayElemPrefix(Type elementType) {
+        if (elementType instanceof ArrayType || elementType instanceof ClassType) return "a";
+        if (elementType instanceof BuiltinType b) {
+            return switch (b.getKind()) {
+                case INT32   -> "i";
+                case BOOLEAN -> "b";
+                // case FLOAT   -> "f";
+                // case LONG    -> "l";
+                // case DOUBLE  -> "d";
+                default      -> "i";
+            };
+        }
+        return "a";
+    }
 
     public String getModifier(AccessModifier accessModifier) {
         if (accessModifier == AccessModifier.DEFAULT) return "public ";

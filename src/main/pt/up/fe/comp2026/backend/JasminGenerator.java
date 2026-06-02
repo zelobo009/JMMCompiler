@@ -66,6 +66,7 @@ public class JasminGenerator {
         generators.put(AssignInstruction.class, this::generateAssign);
         generators.put(SingleOpInstruction.class, this::generateSingleOp);
         generators.put(LiteralElement.class, this::generateLiteral);
+        generators.put(ArrayOperand.class, this::generateArrayLoad);
         generators.put(Operand.class, this::generateOperand);
         generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtual);
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
@@ -75,14 +76,11 @@ public class JasminGenerator {
         generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
         generators.put(GetFieldInstruction.class, this::generateGetField);
         generators.put(NewInstruction.class, this::generatorNewInstruction);
+        generators.put(ArrayLengthInstruction.class, this::generateArrayLength);
         generators.put(InvokeSpecialInstruction.class, this::generatorInvokeSpecialInstruction);
         generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
-
         generators.put(PutFieldInstruction.class, this::generatePutField);
         //generators.put(CallInstruction.class, this::generateCall);
-        generators.put(GetFieldInstruction.class, this::generateGetField);
-        generators.put(GotoInstruction.class, this::generateGoto);
-        generators.put(CondBranchInstruction.class, this::generateCondBranch);
         //generators.put(NopInstruction.class, node -> "nop" + NL);
     }
 
@@ -92,8 +90,6 @@ public class JasminGenerator {
             maxStackSize = stackSize;
         }
     }
-
-
 
     private String apply(TreeNode node) {
         var code = new StringBuilder();
@@ -310,20 +306,29 @@ public class JasminGenerator {
         return code.toString();
     }
 
-    private String generatorNewInstruction(NewInstruction instruction){
-
+    private String generatorNewInstruction(NewInstruction instruction) {
         var code = new StringBuilder();
+        var callerType = instruction.getCaller().getType();
 
-        code.append("new ");
+        if (callerType instanceof ArrayType arrayType) {
+            var operands = instruction.getOperands();
+            var sizeOperand = operands.size() >= 2 ? operands.get(1) : operands.get(0);
+            code.append(apply(sizeOperand));
+            code.append("newarray ").append(types.getNewarrayToken(arrayType.getElementType())).append(NL);
+        } else {
+            var classType = (ClassType) callerType;
+            var className = types.getSuperClassName(classType.getName());
+            code.append("new ").append(className).append(NL);
+            updateStack(1);
+        }
 
-        var classType = (ClassType) instruction.getCaller().getType();
-        var className = types.getSuperClassName(classType.getName());
+        return code.toString();
+    }
 
-        code.append(className);
-
-        code.append(NL);
-        updateStack(1);
-
+    private String generateArrayLength(ArrayLengthInstruction instruction) {
+        var code = new StringBuilder();
+        code.append(apply(instruction.getCaller()));
+        code.append("arraylength").append(NL);
         return code.toString();
     }
 
@@ -348,43 +353,31 @@ public class JasminGenerator {
         isInsideAssignment = true;
         try {
             var code = new StringBuilder();
-
-            // store value in the stack in destination
             var lhs = assign.getDest();
 
-            // ---- Array element store:  arr[i] = expr  ----
+            // Array element store:  arr[i] = expr
             if (lhs instanceof ArrayOperand arrOp) {
-                // 1. Push array reference
                 var arrDesc = currentMethod.getVarTable().get(arrOp.getName());
+                // 1. Push array reference
                 code.append(types.getLoad(arrDesc)).append(NL);
-
+                updateStack(1);
                 // 2. Push index
                 code.append(apply(arrOp.getIndexOperands().get(0)));
-
                 // 3. Push value
                 code.append(apply(assign.getRhs()));
-
                 // 4. Xastore
                 var elemType = ((ArrayType) arrDesc.getVarType()).getElementType();
-                //code.append(types.getArrayElemPrefix(elemType)).append("astore").append(NL);
+                code.append(types.getArrayElemPrefix(elemType)).append("astore").append(NL);
+                updateStack(-3);
                 return code.toString();
             }
 
-            // ---- Normal variable store ----
+            // Normal variable store
             code.append(apply(assign.getRhs()));
-
-
-            // Assume Operand
             var operand = (Operand) lhs;
-
-
-            // get register
             var reg = currentMethod.getVarTable().get(operand.getName());
-
             code.append(types.getStore(reg)).append(NL);
-
             updateStack(-1);
-
             return code.toString();
 
         } finally {
@@ -492,27 +485,26 @@ public class JasminGenerator {
         return "ldc " + literal.getLiteral() + NL;
     }
 
-    private String generateOperand(Operand operand) {    updateStack(1);
+    private String generateArrayLoad(ArrayOperand arrOp) {
+        var code = new StringBuilder();
+        var arrDesc = currentMethod.getVarTable().get(arrOp.getName());
+        code.append(types.getLoad(arrDesc)).append(NL);
+        updateStack(1);
+        code.append(apply(arrOp.getIndexOperands().get(0)));
+        var elemType = ((ArrayType) arrDesc.getVarType()).getElementType();
+        code.append(types.getArrayElemPrefix(elemType)).append("aload").append(NL);
+        updateStack(-1);
+        return code.toString();
+    }
+
+    private String generateOperand(Operand operand) {
+        updateStack(1);
         if (operand.getName().equals("this")) {
             return "aload_0" + NL;
         }
         var reg = currentMethod.getVarTable().get(operand.getName());
 
         return types.getLoad(reg) + NL;
-    }
-
-    private String generateArrayLoad(ArrayOperand arrOp) {
-        var code = new StringBuilder();
-
-        var arrDesc = currentMethod.getVarTable().get(arrOp.getName());
-        code.append(types.getLoad(arrDesc)).append(NL);
-
-        code.append(apply(arrOp.getIndexOperands().get(0)));
-
-        var elemType = ((ArrayType) arrDesc.getVarType()).getElementType();
-        //code.append(types.getArrayElemPrefix(elemType)).append("aload").append(NL);
-
-        return code.toString();
     }
 
 
