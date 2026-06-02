@@ -33,6 +33,10 @@ public class JasminUtils {
         // And classes cannot be named String, since it is an OLLIR reserved keyword
         //imports.put("String", "java/lang/String");
 
+        var currentClassName = ollirResult.getOllirClass().getClassName();
+        var currentClassFullName = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
+        fullClassnames.put(currentClassName, currentClassFullName);
+
         for (var fullImport : ollirResult.getOllirClass().getImports()) {
             var splitted = fullImport.split("\\.");
 
@@ -45,13 +49,11 @@ public class JasminUtils {
 
 
     public String getTypePrefix(Type type) {
-        System.out.println("[TODO] JasminUtils.getTypePrefix(): Assumes it is always int or bool, needs to be expanded");
         //System.out.println(type.code());
         return switch (type.code()) {
-            case "INT32" -> "i";
-            case "BOOLEAN" -> "b";
-            case "VOID" -> "v";
-            default -> "i";
+            case "i32", "bool" -> "i";
+            case "V" -> "";
+            default -> "a";
         };
     }
 
@@ -70,7 +72,7 @@ public class JasminUtils {
         }
 
         else if(type instanceof ClassType classType){
-            System.out.println(classType.getName());
+            //System.out.println(classType.getName());
             return "L" + getSuperClassName(classType.getName()) + ";";
         }
 
@@ -81,10 +83,14 @@ public class JasminUtils {
 
 
     public String getModifier(AccessModifier accessModifier) {
+        if (accessModifier == AccessModifier.DEFAULT) return "public ";
         return accessModifier.name().toLowerCase() + " ";
     }
 
     public String getLoad(Descriptor reg) {
+        if(reg == null){
+            return "";
+        }
         var prefix = getTypePrefix(reg.getVarType());
         var value = reg.getVirtualReg();
 
@@ -130,10 +136,13 @@ public class JasminUtils {
     }
 
     public String getSuperClassName(String superClass){
+        if (superClass.equals(ollirResult.getOllirClass().getClassName())) {
+            return ollirResult.getOllirClass().getClassFullyQualifiedName().replace(".", "/");
+        }
+
         if(fullClassnames.containsKey(superClass)){
             return fullClassnames.get(superClass);
         }
-
             if(importer.isImplicitImport(superClass)){
                 if(importer.tryImplicitImport(superClass).isPresent()){
                     String classname = importer.tryImplicitImport(superClass).get().getFullyQualifiedName();
@@ -144,7 +153,4 @@ public class JasminUtils {
 
         return superClass;
     }
-
-
-
 }
