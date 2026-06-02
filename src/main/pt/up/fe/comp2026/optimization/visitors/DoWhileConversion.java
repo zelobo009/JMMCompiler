@@ -6,6 +6,8 @@ import pt.up.fe.comp.jmm.ast.JmmNodeImpl;
 import pt.up.fe.comp2026.jmm.ast.JmmAttributes;
 import pt.up.fe.comp2026.jmm.ast.JmmKind;
 
+import java.util.List;
+
 public class DoWhileConversion extends AJmmVisitor<Void, Boolean> {
 
     private Boolean changes = false;
@@ -24,13 +26,29 @@ public class DoWhileConversion extends AJmmVisitor<Void, Boolean> {
         return changes;
     }
 
+    private JmmNode fullyCloneSubtree(JmmNode source) {
+        var copy = source.copyDeep(source.getKind());
+        for (var child : source.getChildren()) {
+            copy.add(fullyCloneSubtree(child));
+        }
+        return copy;
+    }
+
     private Boolean visitDoStmt(JmmNode stmt, Void unused) {
         var cond = stmt.getChildren(JmmKind.EXPR).getLast();
         var body = stmt.getChild(0);
 
         visit(body);
 
-        var bodyFirstExecution = body.copy();
+        JmmNode blockWrapper = new JmmNodeImpl(JmmKind.WRAP_STMT);
+
+        if (body.getKind().toString().equals(JmmKind.WRAP_STMT.toString())) {
+            for (var child : body.getChildren()) {
+                blockWrapper.add(fullyCloneSubtree(child));
+            }
+        } else {
+            blockWrapper.add(fullyCloneSubtree(body));
+        }
 
         stmt.removeChild(cond);
         stmt.removeChild(body);
@@ -39,11 +57,10 @@ public class DoWhileConversion extends AJmmVisitor<Void, Boolean> {
         whileNode.add(cond);
         whileNode.add(body);
 
-        JmmNode parent = stmt.getParent();
-        int index = stmt.getIndexOfSelf();
+        blockWrapper.add(whileNode);
 
-        parent.add(bodyFirstExecution, index);
-        parent.setChild(whileNode, index + 1);
+        JmmNode parent = stmt.getParent();
+        parent.setChild(blockWrapper, stmt.getIndexOfSelf());
 
         changes = true;
         return changes;
