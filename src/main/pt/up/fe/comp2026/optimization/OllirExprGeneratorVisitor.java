@@ -371,26 +371,42 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
 
         // code to compute the children
         computation.append(lhs.getComputation());
-        computation.append(rhs.getComputation());
+        //computation.append(rhs.getComputation());
 
 
         JmmType resType = types.getExprType(node);
         String resOllirType = ollirTypes.toOllirType(resType);
         String code = ollirTypes.nextTemp() + resOllirType;
 
-        if(op.equals("&&") || op.equals("||")){
+        if(op.equals("&&")){
             var trueLabel = ollirTypes.nextTemp("if_true");
             var exitLabel = ollirTypes.nextTemp("if_exit");
             computation.append("if (").append(lhs.getCode()).append(") goto ").append(trueLabel).append(END_STMT);
             computation.append(code).append(SPACE).append(ASSIGN).append(resOllirType).append(SPACE).append("0").append(resOllirType).append(END_STMT);
             computation.append("goto ").append(exitLabel).append(END_STMT);
             computation.append(trueLabel).append(":\n");
+
+            computation.append(rhs.getComputation());
             computation.append(code).append(SPACE).append(ASSIGN).append(resOllirType).append(SPACE).append(rhs.getCode()).append(END_STMT);
             computation.append(exitLabel).append(":\n");
+        } else if (op.equals("||")) {
+            var falseLabel = ollirTypes.nextTemp("if_false");
+            var exitLabel = ollirTypes.nextTemp("if_exit");
+
+            computation.append("if (").append(lhs.getCode()).append(") goto ").append(falseLabel).append(END_STMT);
+
+            computation.append(rhs.getComputation());
+            computation.append(code).append(SPACE).append(ASSIGN).append(resOllirType).append(SPACE).append(rhs.getCode()).append(END_STMT);
+            computation.append("goto ").append(exitLabel).append(END_STMT);
+
+            computation.append(falseLabel).append(":\n");
+            computation.append(code).append(SPACE).append(ASSIGN).append(resOllirType).append(SPACE).append("1").append(resOllirType).append(END_STMT);
+            computation.append(exitLabel).append(":\n");
         }
-        // code to compute self
 
         else {
+            computation.append(rhs.getComputation());
+
             computation.append(code).append(SPACE)
                     .append(ASSIGN).append(resOllirType).append(SPACE)
                     .append(lhs.getCode()).append(SPACE);
@@ -409,8 +425,9 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
     private OllirExprResult visitUnaryExpr(JmmNode node, Void unused){
 
         var op = node.get("op");
+        var childNode = node.getChild(0);
 
-        var lhs = visit(node.getChild(0));
+        var lhs = visit(childNode);
 
         StringBuilder computation = new StringBuilder();
 
@@ -420,11 +437,33 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         String resOllirType = ollirTypes.toOllirType(resType);
         String code = ollirTypes.nextTemp() + resOllirType;
 
+        boolean isField = false;
+        var method = childNode.getAncestor(METHOD_DECL);
+        if (childNode.isInstance(VAR_REF_EXPR)&& method.isPresent()) {
+            String varName = childNode.get("name");
+            var currentMethodO = table.getMethod(types.getMethodDeclSignature(method.get()));
+            if (currentMethodO.isPresent()) {
+                var currentMethod = currentMethodO.get();
+                if (currentMethod.getParameter(varName).isEmpty() && currentMethod.getLocalVariable(varName).isEmpty() && table.getField(varName).isPresent()) {
+                    isField = true;
+                }
+            }
+        }
+
         switch (op){
             case "--":
                 computation.append(code).append(SPACE).append(ASSIGN).append(resOllirType).append(SPACE)
                         .append(lhs.getCode()).append(SPACE).append("-").append(resOllirType).append(SPACE)
                         .append("1").append(resOllirType).append(END_STMT);
+                if (isField) {
+                    String fieldId = ollirTypes.sanitizeId(childNode.get("name"));
+                    computation.append("putfield(this, ").append(fieldId).append(resOllirType)
+                            .append(", ").append(code).append(").V").append(END_STMT);
+                }
+                else {
+                    computation.append(lhs.getCode()).append(SPACE).append(ASSIGN).append(resOllirType).append(SPACE)
+                            .append(code).append(END_STMT);
+                }
                 break;
             case "-":
                 computation.append(code).append(SPACE).append(ASSIGN).append(resOllirType).append(SPACE)
@@ -435,6 +474,16 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
                 computation.append(code).append(SPACE).append(ASSIGN).append(resOllirType).append(SPACE)
                         .append(lhs.getCode()).append(SPACE).append("+").append(resOllirType).append(SPACE)
                         .append("1").append(resOllirType).append(END_STMT);
+
+                if (isField) {
+                    String fieldId = ollirTypes.sanitizeId(childNode.get("name"));
+                    computation.append("putfield(this, ").append(fieldId).append(resOllirType)
+                            .append(", ").append(code).append(").V").append(END_STMT);
+                }
+                else {
+                    computation.append(lhs.getCode()).append(SPACE).append(ASSIGN).append(resOllirType).append(SPACE)
+                            .append(code).append(END_STMT);
+                }
 
                 break;
             case "+":

@@ -108,10 +108,10 @@ expr
     | name=ID '(' (expr (',' expr)*)? ')' #ImplicitThisExpr //
     | expr '[' expr ']' #ArrayExpr //
     | expr '.length' #LengthExpr //
-    | op='-' expr #UnaryExpr
-    | op='--' expr #UnaryExpr
-    | op='+' expr #UnaryExpr
     | op='++' expr #UnaryExpr
+    | op='--' expr #UnaryExpr
+    | op='-' expr #UnaryExpr
+    | op='+' expr #UnaryExpr
     | '!' expr #NegationExpr
     | expr op= ('*' | '/' | '%') expr #BinaryExpr //
     | expr op= ('+' | '-') expr #BinaryExpr //
