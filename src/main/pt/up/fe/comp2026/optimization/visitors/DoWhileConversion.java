@@ -14,7 +14,6 @@ public class DoWhileConversion extends AJmmVisitor<Void, Boolean> {
     protected void buildVisitor() {
         addVisit(JmmKind.DO_STMT, this::visitDoStmt);
         setDefaultVisit(this::defaultVisit);
-
     }
 
     private Boolean defaultVisit(JmmNode node, Void unused) {
@@ -31,18 +30,20 @@ public class DoWhileConversion extends AJmmVisitor<Void, Boolean> {
 
         visit(body);
 
-        // Detach children from original node
+        var bodyFirstExecution = body.copy();
+
         stmt.removeChild(cond);
         stmt.removeChild(body);
 
-        // Build while node: condition first, then body
         JmmNode whileNode = new JmmNodeImpl(JmmKind.WHILE_STMT);
         whileNode.add(cond);
         whileNode.add(body);
 
-        // Replace do-stmt with while node in parent
         JmmNode parent = stmt.getParent();
-        parent.setChild(whileNode, stmt.getIndexOfSelf());
+        int index = stmt.getIndexOfSelf();
+
+        parent.add(bodyFirstExecution, index);
+        parent.setChild(whileNode, index + 1);
 
         changes = true;
         return changes;
@@ -51,13 +52,4 @@ public class DoWhileConversion extends AJmmVisitor<Void, Boolean> {
     public Boolean hasChanges() {
         return changes;
     }
-
-
-
-
-
-
-
-
-
 }

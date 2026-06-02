@@ -28,13 +28,21 @@ public class ForConvertion extends AJmmVisitor<Void, Boolean> {
     }
 
     private Boolean visitForStmt(JmmNode stmt, Void unused) {
+        for (var child : new java.util.ArrayList<>(stmt.getChildren())) {
+            visit(child, null);
+        }
 
         var assigns = stmt.getChildren(JmmKind.ASSIGN_EXPR);
         var expr = stmt.getChildren(JmmKind.EXPR);
-        var body = stmt.getChildren(JmmKind.STMT);
+
+        JmmNode bodyNode = stmt.getChildren().get(stmt.getChildren().size() - 1);
 
         JmmNode initAssign   = !assigns.isEmpty() ? assigns.get(0) : null;
         JmmNode updateAssign = assigns.size() >= 2 ? assigns.get(1) : null;
+
+        if (bodyNode == updateAssign || bodyNode == initAssign || (!expr.isEmpty() && bodyNode == expr.getLast())) {
+            bodyNode = null;
+        }
 
         JmmNode parent = stmt.getParent();
 
@@ -43,19 +51,16 @@ public class ForConvertion extends AJmmVisitor<Void, Boolean> {
 
             assign1.put("name",initAssign.get("name"));
             assign1.add(initAssign.getChild(0));
-            stmt.removeChild(assigns.getFirst());
 
-
-            parent.add(assign1, stmt.getIndexOfSelf()-1);
+            parent.add(assign1, stmt.getIndexOfSelf());
         }
 
         JmmNode assign2 = null;
         if(updateAssign != null){
             assign2 = new JmmNodeImpl(JmmKind.ASSIGN_STMT);
 
-            assign2.put("name",initAssign.get("name"));
-            assign2.add(initAssign.getChild(0));
-            stmt.removeChild(initAssign);
+            assign2.put("name",updateAssign.get("name"));
+            assign2.add(updateAssign.getChild(0));
         }
         JmmNode cond;
 
@@ -66,25 +71,26 @@ public class ForConvertion extends AJmmVisitor<Void, Boolean> {
         }
         else{
             cond = expr.getLast();
-            stmt.removeChild(expr.getLast());
         }
 
-        stmt.removeChild(updateAssign);
         JmmNode whileNode = new JmmNodeImpl(JmmKind.WHILE_STMT);
 
         whileNode.add(cond);
-        if(body.isEmpty()) {
-            if(assign2 != null) {
-                whileNode.add(assign2);
+
+        JmmNode wrap = new JmmNodeImpl(JmmKind.WRAP_STMT);
+        if(bodyNode != null) {
+            if(bodyNode.getKind().equals(JmmKind.WRAP_STMT.toString())) {
+                for(var child : new java.util.ArrayList<>(bodyNode.getChildren())) {
+                    wrap.add(child);
+                }
+            } else {
+                wrap.add(bodyNode);
             }
         }
-        else {
-            JmmNode wrap = new JmmNodeImpl(JmmKind.WRAP_STMT);
-            wrap.add(body.getLast());
-            if(assign2 != null) {
-                whileNode.add(assign2);
-            }
+        if(assign2 != null) {
+            wrap.add(assign2);
         }
+        whileNode.add(wrap);
 
         parent.setChild(whileNode, stmt.getIndexOfSelf());
 
