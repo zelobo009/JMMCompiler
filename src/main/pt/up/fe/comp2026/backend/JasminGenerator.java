@@ -79,6 +79,11 @@ public class JasminGenerator {
         generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
 
         generators.put(PutFieldInstruction.class, this::generatePutField);
+        //generators.put(CallInstruction.class, this::generateCall);
+        generators.put(GetFieldInstruction.class, this::generateGetField);
+        generators.put(GotoInstruction.class, this::generateGoto);
+        generators.put(CondBranchInstruction.class, this::generateCondBranch);
+        //generators.put(NopInstruction.class, node -> "nop" + NL);
     }
 
     private void updateStack(int change){
@@ -340,16 +345,32 @@ public class JasminGenerator {
 
 
     private String generateAssign(AssignInstruction assign) {
+        isInsideAssignment = true;
         try {
-            isInsideAssignment = true;
-
-
             var code = new StringBuilder();
 
             // store value in the stack in destination
             var lhs = assign.getDest();
 
-            // generate code for loading what's on the right
+            // ---- Array element store:  arr[i] = expr  ----
+            if (lhs instanceof ArrayOperand arrOp) {
+                // 1. Push array reference
+                var arrDesc = currentMethod.getVarTable().get(arrOp.getName());
+                code.append(types.getLoad(arrDesc)).append(NL);
+
+                // 2. Push index
+                code.append(apply(arrOp.getIndexOperands().get(0)));
+
+                // 3. Push value
+                code.append(apply(assign.getRhs()));
+
+                // 4. Xastore
+                var elemType = ((ArrayType) arrDesc.getVarType()).getElementType();
+                //code.append(types.getArrayElemPrefix(elemType)).append("astore").append(NL);
+                return code.toString();
+            }
+
+            // ---- Normal variable store ----
             code.append(apply(assign.getRhs()));
 
 
@@ -365,6 +386,7 @@ public class JasminGenerator {
             updateStack(-1);
 
             return code.toString();
+
         } finally {
             isInsideAssignment = false;
         }
@@ -479,6 +501,20 @@ public class JasminGenerator {
         return types.getLoad(reg) + NL;
     }
 
+    private String generateArrayLoad(ArrayOperand arrOp) {
+        var code = new StringBuilder();
+
+        var arrDesc = currentMethod.getVarTable().get(arrOp.getName());
+        code.append(types.getLoad(arrDesc)).append(NL);
+
+        code.append(apply(arrOp.getIndexOperands().get(0)));
+
+        var elemType = ((ArrayType) arrDesc.getVarType()).getElementType();
+        //code.append(types.getArrayElemPrefix(elemType)).append("aload").append(NL);
+
+        return code.toString();
+    }
+
 
     private String generateBinaryOp(BinaryOpInstruction binaryOp) {
 
@@ -527,6 +563,7 @@ public class JasminGenerator {
 
         returnInst.getOperand().ifPresent(op -> code.append(apply(op)));
 
+        System.out.println(returnInst.toString());
 
         code.append(typePrefix).append("return").append(NL);
 
