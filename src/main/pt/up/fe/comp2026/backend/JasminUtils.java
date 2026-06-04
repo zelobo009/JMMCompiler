@@ -76,6 +76,7 @@ public class JasminUtils {
                 case INT32 -> "I";
                 case BOOLEAN -> "Z";
                 case VOID -> "V";
+                case STRING ->"Ljava/lang/String;";
                 default ->
                         throw new RuntimeException("Not implemented for element type '" + builtinType.getKind() + "'");
             };
@@ -122,7 +123,7 @@ public class JasminUtils {
     }
 
     public String getModifier(AccessModifier accessModifier) {
-        if (accessModifier == AccessModifier.DEFAULT) return "public ";
+        if (accessModifier == AccessModifier.DEFAULT) return "";
         return accessModifier.name().toLowerCase() + " ";
     }
 
