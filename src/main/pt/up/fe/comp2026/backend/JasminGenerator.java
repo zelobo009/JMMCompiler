@@ -135,30 +135,25 @@ public class JasminGenerator {
 
         for (var field : classUnit.getFields()){
             var fieldModifier = types.getModifier(field.getFieldAccessModifier());
+            if(field.getFieldAccessModifier().equals(AccessModifier.DEFAULT)){
+                fieldModifier = types.getModifier(AccessModifier.PUBLIC);
+            }
             code.append(".field ").append(fieldModifier).append("'").append(field.getFieldName()).append("' ").append(types.getTypeDescriptor(field.getFieldType())).append(NL);
         }
 
-        // generate a single constructor method
-        var defaultConstructor = """
-                ;default constructor
-                .method public <init>()V
-                    aload_0
-                    invokespecial %s/<init>()V
-                    return
-                .end method
-                """.formatted(fullSuperClass);
-        code.append(defaultConstructor);
+//        // generate a single constructor method
+//        var defaultConstructor = """
+//                ;default constructor
+//                .method public <init>()V
+//                    aload_0
+//                    invokespecial %s/<init>()V
+//                    return
+//                .end method
+//                """.formatted(fullSuperClass);
+//        code.append(defaultConstructor);
 
         // generate code for all other methods
         for (var method : ollirResult.getOllirClass().getMethods()) {
-
-            // Ignore constructor, since there is always one constructor
-            // that receives no arguments, and has been already added
-            // previously
-            if (method.isConstructMethod()) {
-                continue;
-            }
-
             code.append(apply(method));
         }
 
@@ -170,13 +165,19 @@ public class JasminGenerator {
         // set method
         currentMethod = method;
 
-        stackSize = 0;
-        maxStackSize = 0;
-
         // Initialize utils, to have fresh labels
         utils = new OptUtils(null);
 
         var code = new StringBuilder();
+
+        if(method.isConstructMethod()){
+            code.append(";default constructor");
+            method.setMethodAccessModifier(AccessModifier.PUBLIC);
+        }
+
+        stackSize = 0;
+        maxStackSize = 0;
+
 
         var modifier = types.getModifier(method.getMethodAccessModifier());
 
@@ -217,11 +218,14 @@ public class JasminGenerator {
 
         var maxLocalReg = localsDescritpors.stream().mapToInt(Descriptor::getVirtualReg).max().orElse(0);
 
-        // Add limits
         code.append(TAB).append(".limit stack ").append(maxStackSize).append(NL);
-        code.append(TAB).append(".limit locals ").append(maxLocalReg+1).append(NL);
+        code.append(TAB).append(".limit locals ").append(maxLocalReg + 1).append(NL);
 
         code.append(TAB).append(bodyCode);
+
+        if(method.isConstructMethod()){
+            code.append(TAB).append("return").append(NL);
+        }
 
         code.append(".end method\n");
 
@@ -274,7 +278,7 @@ public class JasminGenerator {
     private String generateInvokeStatic(InvokeStaticInstruction invokeStaticInstruction){
         var code = new StringBuilder();
 
-        code.append(apply(invokeStaticInstruction.getCaller()));
+        // code.append(apply(invokeStaticInstruction.getCaller()));
 
         for(var arg: invokeStaticInstruction.getArguments()){
             code.append(apply(arg));
@@ -301,7 +305,7 @@ public class JasminGenerator {
 
         code.append(types.getTypeDescriptor(invokeStaticInstruction.getReturnType())).append(NL);
 
-        updateStack((-invokeStaticInstruction.getArguments().size()));
+        updateStack((-invokeStaticInstruction.getArguments().size()) + 1);
 
         return code.toString();
     }
@@ -310,17 +314,21 @@ public class JasminGenerator {
         var code = new StringBuilder();
         var callerType = instruction.getCaller().getType();
 
+
         if (callerType instanceof ArrayType arrayType) {
             var operands = instruction.getOperands();
             var sizeOperand = operands.size() >= 2 ? operands.get(1) : operands.get(0);
             code.append(apply(sizeOperand));
-            code.append("newarray ").append(types.getNewarrayToken(arrayType.getElementType())).append(NL);
+            code.append("newarray ").append(types.getNewarrayToken(arrayType.getElementType()));
         } else {
             var classType = (ClassType) callerType;
             var className = types.getSuperClassName(classType.getName());
-            code.append("new ").append(className).append(NL);
+            code.append("new ").append(className);
             updateStack(1);
         }
+
+        code.append(NL);
+
 
         return code.toString();
     }
@@ -335,12 +343,28 @@ public class JasminGenerator {
     private String generatorInvokeSpecialInstruction(InvokeSpecialInstruction instruction){
         var code = new StringBuilder();
 
-        code.append(apply(instruction.getCaller()));
+
+        for(var ops : instruction.getOperands()) {
+            if (ops.toString().contains("<init>")) {
+                continue;
+            }
+            else {
+                code.append(apply(ops));
+            }
+        }
 
         var classType = (ClassType) instruction.getCaller().getType();
         var className = types.getSuperClassName(classType.getName());
 
-        code.append("invokespecial ").append(className).append("/<init>()V");
+        code.append("invokespecial ").append(className).append("/<init>(");
+
+        for(var params : instruction.getOperands()){
+        if (params.toString().contains("<init>") || params.toString().contains("this") || params.equals(instruction.getCaller())){
+                continue;
+            }
+            code.append((types.getTypeDescriptor(params.getType())));
+        }
+        code.append(")V");
 
         code.append(NL);
         updateStack(1);
