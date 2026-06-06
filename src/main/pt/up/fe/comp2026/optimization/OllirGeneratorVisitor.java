@@ -189,9 +189,23 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         var code = new StringBuilder();
 
 
-        if(!(currentMethod.getLocalVariable(arrayName).isPresent() || currentMethod.getParameter(arrayName).isPresent() )){
+        if(!(currentMethod.getLocalVariable(arrayName).isPresent() || currentMethod.getParameter(arrayName).isPresent())) {
+            // field array - need getfield first, then array store
+            var tmp = ollirTypes.nextTemp() + ".array" + typeString;
+
+            // load the array from the field into a temp
+            code.append(tmp).append(SPACE).append(ASSIGN).append(".array").append(typeString)
+                    .append(SPACE).append("getfield(this, ").append(varCode).append(").array").append(typeString)
+                    .append(END_STMT);
+
+            // compute index and rhs
+            code.append(lhs.getComputation());
             code.append(rhs.getComputation());
-            code.append("putfield(this, ").append(varCode).append(", ").append(rhs.getCode()).append(")").append(".V").append(END_STMT);
+
+            code.append(ollirTypes.sanitizeId(arrayName)).append(".array").append(typeString)
+                    .append("[").append(lhs.getCode()).append("]").append(typeString)
+                    .append(ASSIGN).append(typeString).append(SPACE)
+                    .append(rhs.getCode()).append(END_STMT);
         }
 
         else {

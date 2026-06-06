@@ -307,28 +307,49 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
     private OllirExprResult visitWrapExpr(JmmNode node, Void unused){
         return visit(node.getChild(0));
     }
-
     private OllirExprResult visitArrayExpr(JmmNode node, Void unused){
-
-
-        var name = ollirTypes.sanitizeId(node.getChild(0).get("name"));
+        var arrayNode = node.getChild(0);
+        var name = ollirTypes.sanitizeId(arrayNode.get("name"));
         String ollirType = ollirTypes.toOllirType(types.getExprType(node));
 
         var index = node.getChildren(EXPR).getLast();
-
         var i = visit(index);
 
         StringBuilder computation = new StringBuilder();
-
         computation.append(i.getComputation());
 
-        var code = ollirTypes.nextTemp() + ollirType;
+        // check if array is a field
+        var method = node.getAncestor(METHOD_DECL);
+        boolean isField = false;
+        if (method.isPresent()) {
+            var currentMethodO = table.getMethod(types.getMethodDeclSignature(method.get()));
+            if (currentMethodO.isPresent()) {
+                var currentMethod = currentMethodO.get();
+                isField = currentMethod.getLocalVariable(name).isEmpty()
+                        && currentMethod.getParameter(name).isEmpty()
+                        && table.getField(name).isPresent();
+            }
+        }
 
-        computation.append(code).append(SPACE).append(ASSIGN).append(ollirType).append(SPACE).append(name)
-                .append(".array").append(ollirType).append("[").append(i.getCode()).append("]")
+        String arrayCode;
+        if (isField) {
+            var arrayType = types.getExprType(arrayNode);
+            String arrayOllirType = ".array" + ollirType;
+            var arrayTemp = ollirTypes.nextTemp() + arrayOllirType;
+            computation.append(arrayTemp).append(SPACE).append(ASSIGN).append(arrayOllirType)
+                    .append(SPACE).append("getfield(this, ").append(name).append(arrayOllirType)
+                    .append(").").append(arrayOllirType.substring(1)).append(END_STMT);
+            arrayCode = arrayTemp;
+        } else {
+            arrayCode = name + ".array" + ollirType;
+        }
+
+        var code = ollirTypes.nextTemp() + ollirType;
+        computation.append(code).append(SPACE).append(ASSIGN).append(ollirType).append(SPACE)
+                .append(arrayCode).append("[").append(i.getCode()).append("]")
                 .append(ollirType).append(END_STMT);
 
-        return new OllirExprResult(code,computation);
+        return new OllirExprResult(code, computation);
     }
 
     private OllirExprResult visitThisExpr(JmmNode node, Void unused){
@@ -440,6 +461,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         String code = ollirTypes.nextTemp() + resOllirType;
 
         boolean isField = false;
+        boolean isArray = childNode.isInstance(ARRAY_EXPR);
         var method = childNode.getAncestor(METHOD_DECL);
         if (childNode.isInstance(VAR_REF_EXPR)&& method.isPresent()) {
             String varName = childNode.get("name");
@@ -462,6 +484,19 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
                     computation.append("putfield(this, ").append(fieldId).append(resOllirType)
                             .append(", ").append(code).append(").V").append(END_STMT);
                 }
+                else if (isArray) {
+                    var arrayNode  = childNode.getChild(0);
+                    var indexNode  = childNode.getChild(1);
+                    var arrayVisit = visit(arrayNode);
+                    var indexVisit = visit(indexNode);
+                    computation.append(arrayVisit.getComputation());
+                    computation.append(indexVisit.getComputation());
+
+                    computation.append(arrayVisit.getCode()).append("[")
+                            .append(indexVisit.getCode()).append("]")
+                            .append(resOllirType).append(SPACE).append(ASSIGN).append(resOllirType)
+                            .append(SPACE).append(code).append(END_STMT);
+                }
                 else {
                     computation.append(lhs.getCode()).append(SPACE).append(ASSIGN).append(resOllirType).append(SPACE)
                             .append(code).append(END_STMT);
@@ -482,7 +517,19 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
                     computation.append("putfield(this, ").append(fieldId).append(resOllirType)
                             .append(", ").append(code).append(").V").append(END_STMT);
                 }
-                else {
+                else if (isArray) {
+                    var arrayNode  = childNode.getChild(0);
+                    var indexNode  = childNode.getChild(1);
+                    var arrayVisit = visit(arrayNode);
+                    var indexVisit = visit(indexNode);
+                    computation.append(arrayVisit.getComputation());
+                    computation.append(indexVisit.getComputation());
+
+                    computation.append(arrayVisit.getCode()).append("[")
+                            .append(indexVisit.getCode()).append("]")
+                            .append(resOllirType).append(SPACE).append(ASSIGN).append(resOllirType)
+                            .append(SPACE).append(code).append(END_STMT);
+                } else {
                     computation.append(lhs.getCode()).append(SPACE).append(ASSIGN).append(resOllirType).append(SPACE)
                             .append(code).append(END_STMT);
                 }

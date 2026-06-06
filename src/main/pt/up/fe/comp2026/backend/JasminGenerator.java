@@ -4,10 +4,7 @@ import org.apache.commons.lang3.math.NumberUtils;
 import org.specs.comp.ollir.*;
 import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.tree.TreeNode;
-import org.specs.comp.ollir.type.ArrayType;
-import org.specs.comp.ollir.type.BuiltinKind;
-import org.specs.comp.ollir.type.BuiltinType;
-import org.specs.comp.ollir.type.ClassType;
+import org.specs.comp.ollir.type.*;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.comp2026.optimization.OptUtils;
@@ -227,6 +224,12 @@ public class JasminGenerator {
             code.append(TAB).append("return").append(NL);
         }
 
+        System.out.println("Method:" + currentMethod.getMethodName());
+        for (var entry : currentMethod.getVarTable().entrySet()) {
+            System.out.println("  " + entry.getKey() + " -> reg=" + entry.getValue().getVirtualReg());
+        }
+
+
         code.append(".end method\n");
 
         currentMethod = null;
@@ -382,15 +385,36 @@ public class JasminGenerator {
             // Array element store:  arr[i] = expr
             if (lhs instanceof ArrayOperand arrOp) {
                 var arrDesc = currentMethod.getVarTable().get(arrOp.getName());
-                // 1. Push array reference
-                code.append(types.getLoad(arrDesc)).append(NL);
-                updateStack(1);
-                // 2. Push index
+
+                if (arrDesc.getScope() == VarScope.FIELD) {
+                    var className = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
+                    code.append("aload_0").append(NL);
+                    updateStack(1);
+
+                    var fieldType = ollirResult.getOllirClass().getFields().stream()
+                            .filter(f -> f.getFieldName().equals(arrOp.getName()))
+                            .findFirst()
+                            .map(Field::getFieldType)
+                            .orElseThrow();
+
+                    code.append("getfield ").append(className).append("/")
+                            .append(arrOp.getName()).append(" ")
+                            .append(types.getTypeDescriptor(fieldType)).append(NL); // use actual field type
+                } else {
+                    code.append(types.getLoad(arrDesc)).append(NL);
+                    updateStack(1);
+                }
+
                 code.append(apply(arrOp.getIndexOperands().get(0)));
-                // 3. Push value
                 code.append(apply(assign.getRhs()));
-                // 4. Xastore
-                var elemType = ((ArrayType) arrDesc.getVarType()).getElementType();
+
+                Type elemType;
+                if (arrDesc.getVarType() instanceof ArrayType arrayType) {
+                    elemType = arrayType.getElementType();
+                } else {
+                    elemType = arrDesc.getVarType();
+                }
+
                 code.append(types.getArrayElemPrefix(elemType)).append("astore").append(NL);
                 updateStack(-3);
                 return code.toString();
@@ -512,10 +536,36 @@ public class JasminGenerator {
     private String generateArrayLoad(ArrayOperand arrOp) {
         var code = new StringBuilder();
         var arrDesc = currentMethod.getVarTable().get(arrOp.getName());
-        code.append(types.getLoad(arrDesc)).append(NL);
-        updateStack(1);
+
+        if (arrDesc.getScope() == VarScope.FIELD) {
+            var className = ollirResult.getOllirClass().getClassFullyQualifiedName().replace('.', '/');
+            code.append("aload_0").append(NL);
+            updateStack(1);
+
+            // look up field type directly from class fields
+            var fieldType = ollirResult.getOllirClass().getFields().stream()
+                    .filter(f -> f.getFieldName().equals(arrOp.getName()))
+                    .findFirst()
+                    .map(Field::getFieldType)
+                    .orElseThrow();
+
+            code.append("getfield ").append(className).append("/")
+                    .append(arrOp.getName()).append(" ")
+                    .append(types.getTypeDescriptor(fieldType)).append(NL); // use actual field type
+        } else {
+            code.append(types.getLoad(arrDesc)).append(NL);
+            updateStack(1);
+        }
+
         code.append(apply(arrOp.getIndexOperands().get(0)));
-        var elemType = ((ArrayType) arrDesc.getVarType()).getElementType();
+
+        Type elemType;
+        if (arrDesc.getVarType() instanceof ArrayType arrayType) {
+            elemType = arrayType.getElementType();
+        } else {
+            elemType = arrDesc.getVarType(); // already element type for fields
+        }
+
         code.append(types.getArrayElemPrefix(elemType)).append("aload").append(NL);
         updateStack(-1);
         return code.toString();
