@@ -274,6 +274,11 @@ public class JasminGenerator {
 
         updateStack((-invokeVirtualInstruction.getArguments().size()));
 
+        if (!isInsideAssignment && !types.getTypeDescriptor(invokeVirtualInstruction.getReturnType()).equals("V")) {
+            code.append("pop").append(NL);
+            updateStack(-1);
+        }
+
         return code.toString();
     }
 
@@ -486,10 +491,16 @@ public class JasminGenerator {
 
     private String generateCondBranch(CondBranchInstruction condBranch) {
         var code = new StringBuilder();
+        var condition = condBranch.getCondition();
 
-        code.append(generators.apply(condBranch.getCondition()));
-
-        code.append("ifne ").append(condBranch.getLabel()).append(NL);
+        if (condition instanceof UnaryOpInstruction unary
+                && unary.getOperation().getOpType() == OperationType.LOGICAL_NOT) {
+            code.append(generators.apply(unary.getOperand()));
+            code.append("ifeq ").append(condBranch.getLabel()).append(NL);
+        } else {
+            code.append(generators.apply(condition));
+            code.append("ifne ").append(condBranch.getLabel()).append(NL);
+        }
 
         updateStack(-1);
 
